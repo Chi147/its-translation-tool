@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Virtual environments
+venv/
+.venv/
+env/
+venv-*/
+
+# Secrets
+.env
+
+# Logs/results/cache
+*.log
+results/
+test_audio/
+.cache/
+
+# Large media/model files
+*.wav
+*.mp3
+*.mp4
+*.m4a
+*.pt
+*.pth
+*.onnx
+*.bin
