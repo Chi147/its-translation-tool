@@ -7,7 +7,7 @@ import numpy as np
 import torch
 import uvicorn
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
-from fastapi.responses import HTMLResponse
+from fastapi.responses import FileResponse
 from faster_whisper import WhisperModel
 from transformers import MarianMTModel, MarianTokenizer
 
@@ -18,7 +18,7 @@ SAMPLE_RATE = 16000
 BYTES_PER_SAMPLE = 2
 
 # Fixed chunking settings
-CHUNK_SECONDS = 4.0
+CHUNK_SECONDS = 5.0
 OVERLAP_SECONDS = 1.0
 STEP_SECONDS = CHUNK_SECONDS - OVERLAP_SECONDS
 
@@ -27,7 +27,7 @@ STEP_BYTES = int(SAMPLE_RATE * BYTES_PER_SAMPLE * STEP_SECONDS)
 MIN_FLUSH_BYTES = int(SAMPLE_RATE * BYTES_PER_SAMPLE * 0.7)
 
 # Ignore very quiet chunks
-MIN_RMS = 120
+MIN_RMS = 700
 
 SOURCE_LANGUAGE = "fi"
 STT_MODEL_NAME = "large-v3"
@@ -43,217 +43,131 @@ translator_model = None
 # Prevent multiple Whisper jobs from using the model at the same time
 inference_lock = asyncio.Lock()
 
-
-HTML = """
-<!doctype html>
-<html>
-<head>
-  <meta charset="utf-8">
-  <title>Chunked Mic Translation</title>
-  <style>
-    body { font-family: Arial, sans-serif; margin: 40px; max-width: 900px; }
-    button { font-size: 18px; padding: 10px 16px; margin-right: 8px; }
-    #status { margin-top: 20px; font-weight: bold; }
-    .box { margin-top: 20px; padding: 16px; border: 1px solid #ddd; border-radius: 10px; }
-    .label { font-size: 13px; color: #666; text-transform: uppercase; }
-    .subtitle { font-size: 24px; margin-top: 8px; line-height: 1.35; }
-    #log { margin-top: 20px; white-space: pre-wrap; font-family: monospace; font-size: 13px; color: #444; }
-  </style>
-</head>
-<body>
-  <h1>Laptop Mic → GPU Server → Translation</h1>
-  <button onclick="start()">Start mic</button>
-  <button onclick="stop()">Stop</button>
-  <div id="status">Not started</div>
-
-  <div class="box">
-    <div class="label">Finnish transcription</div>
-    <div id="fi" class="subtitle">—</div>
-  </div>
-
-  <div class="box">
-    <div class="label">English translation</div>
-    <div id="en" class="subtitle">—</div>
-  </div>
-
-  <div id="log"></div>
-
-<script>
-let audioContext = null;
-let source = null;
-let processor = null;
-let socket = null;
-let stream = null;
-
-function setStatus(message) {
-  document.getElementById("status").textContent = message;
-  console.log(message);
-}
-
-function addLog(message) {
-  const log = document.getElementById("log");
-  log.textContent = message + "\\n" + log.textContent;
-}
-
-function downsampleBuffer(buffer, inputSampleRate, outputSampleRate) {
-  if (outputSampleRate === inputSampleRate) {
-    return buffer;
-  }
-
-  const sampleRateRatio = inputSampleRate / outputSampleRate;
-  const newLength = Math.round(buffer.length / sampleRateRatio);
-  const result = new Float32Array(newLength);
-
-  let offsetResult = 0;
-  let offsetBuffer = 0;
-
-  while (offsetResult < result.length) {
-    const nextOffsetBuffer = Math.round((offsetResult + 1) * sampleRateRatio);
-    let accum = 0;
-    let count = 0;
-
-    for (let i = offsetBuffer; i < nextOffsetBuffer && i < buffer.length; i++) {
-      accum += buffer[i];
-      count++;
-    }
-
-    result[offsetResult] = accum / count;
-    offsetResult++;
-    offsetBuffer = nextOffsetBuffer;
-  }
-
-  return result;
-}
-
-function floatTo16BitPCM(float32Array) {
-  const buffer = new ArrayBuffer(float32Array.length * 2);
-  const view = new DataView(buffer);
-
-  for (let i = 0; i < float32Array.length; i++) {
-    let sample = Math.max(-1, Math.min(1, float32Array[i]));
-    sample = sample < 0 ? sample * 0x8000 : sample * 0x7FFF;
-    view.setInt16(i * 2, sample, true);
-  }
-
-  return buffer;
-}
-
-async function connectWebSocket() {
-  if (socket && socket.readyState === WebSocket.OPEN) {
-    return;
-  }
-
-  socket = new WebSocket(`ws://${location.host}/ws`);
-  socket.binaryType = "arraybuffer";
-
-  socket.onmessage = (event) => {
-    const data = JSON.parse(event.data);
-
-    if (data.type === "subtitle") {
-      document.getElementById("fi").textContent = data.fi;
-      document.getElementById("en").textContent = data.en;
-      addLog(`[${data.start_time}] FI: ${data.fi}\\nEN: ${data.en}`);
-    }
-
-    if (data.type === "debug") {
-      addLog(`DEBUG: ${data.message}`);
-    }
-  };
-
-  socket.onerror = () => {
-    setStatus("WebSocket error");
-  };
-
-  socket.onclose = () => {
-    setStatus("WebSocket closed");
-  };
-
-  await new Promise((resolve, reject) => {
-    socket.onopen = resolve;
-    socket.onerror = reject;
-  });
-}
-
-async function start() {
-  try {
-    if (stream) {
-      setStatus("Mic is already streaming.");
-      return;
-    }
-
-    setStatus("Starting...");
-    await connectWebSocket();
-
-    stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-
-    audioContext = new AudioContext();
-    source = audioContext.createMediaStreamSource(stream);
-    processor = audioContext.createScriptProcessor(4096, 1, 1);
-
-    processor.onaudioprocess = (event) => {
-      if (!socket || socket.readyState !== WebSocket.OPEN) return;
-
-      const input = event.inputBuffer.getChannelData(0);
-      const downsampled = downsampleBuffer(input, audioContext.sampleRate, 16000);
-      const pcm16 = floatTo16BitPCM(downsampled);
-      socket.send(pcm16);
-    };
-
-    source.connect(processor);
-
-    const zeroGain = audioContext.createGain();
-    zeroGain.gain.value = 0;
-    processor.connect(zeroGain);
-    zeroGain.connect(audioContext.destination);
-
-    setStatus("Mic streaming. Speak Finnish.");
-  } catch (error) {
-    console.error(error);
-    setStatus("Error: " + error.message);
-  }
-}
-
-function stop() {
-  if (socket && socket.readyState === WebSocket.OPEN) {
-    socket.send(JSON.stringify({ type: "flush" }));
-  }
-
-  if (processor) {
-    processor.disconnect();
-    processor = null;
-  }
-
-  if (source) {
-    source.disconnect();
-    source = null;
-  }
-
-  if (audioContext) {
-    audioContext.close();
-    audioContext = null;
-  }
-
-  if (stream) {
-    stream.getTracks().forEach(track => track.stop());
-    stream = null;
-  }
-
-  setStatus("Mic stopped. WebSocket still connected.");
-}
-
-window.addEventListener("beforeunload", () => {
-  if (socket && socket.readyState === WebSocket.OPEN) {
-    socket.close();
-  }
-});
-</script>
-</body>
-</html>
-"""
-
-
 def normalize_text(text: str) -> str:
     return re.sub(r"\s+", " ", text).strip()
+
+def word_key(word: str) -> str:
+    return re.sub(r"[^a-zA-ZåäöÅÄÖ0-9]", "", word.lower())
+
+
+def remove_repeated_prefix(previous: str, current: str) -> str:
+    previous_words = normalize_text(previous).split()
+    current_words = normalize_text(current).split()
+
+    if not previous_words or not current_words:
+        return current
+
+    previous_keys = [word_key(w) for w in previous_words]
+    current_keys = [word_key(w) for w in current_words]
+
+    max_overlap = min(len(previous_keys), len(current_keys), 10)
+
+    for n in range(max_overlap, 0, -1):
+        if previous_keys[-n:] == current_keys[:n]:
+            return " ".join(current_words[n:]).strip()
+
+    return current
+
+
+def looks_incomplete(text: str) -> bool:
+    text = text.strip()
+
+    if not text:
+        return True
+
+    if text.endswith("...") or text.endswith("…"):
+        return True
+
+    if text.endswith(",") or text.endswith(":") or text.endswith(";"):
+        return True
+
+    cleaned = text.strip(" .,!?:;…").lower()
+    words = cleaned.split()
+
+    if not words:
+        return True
+
+    last_word = words[-1]
+
+    incomplete_endings = {
+        "ja",
+        "tai",
+        "mutta",
+        "että",
+        "kun",
+        "koska",
+        "jos",
+        "jotta",
+        "vaikka",
+        "kuin",
+        "niin",
+        "jonka",
+        "jossa",
+        "johon",
+        "missä",
+        "mikä",
+        "joka",
+    }
+
+    return last_word in incomplete_endings
+
+
+def merge_pending_with_current(pending: str, current: str) -> str:
+    pending = normalize_text(pending).strip(" .…")
+    current = normalize_text(current).strip()
+
+    if not pending:
+        return current
+
+    if not current:
+        return pending
+
+    pending_words = pending.split()
+    current_words = current.split()
+
+    pending_keys = [word_key(w) for w in pending_words]
+    current_keys = [word_key(w) for w in current_words]
+
+    # If current already starts with the pending phrase, use current.
+    if len(current_keys) >= len(pending_keys):
+        if current_keys[:len(pending_keys)] == pending_keys:
+            return current
+
+    # If the end of pending overlaps with the start of current, merge.
+    max_overlap = min(len(pending_keys), len(current_keys), 10)
+
+    for n in range(max_overlap, 0, -1):
+        if pending_keys[-n:] == current_keys[:n]:
+            merged_words = pending_words + current_words[n:]
+            return " ".join(merged_words).strip()
+
+    return f"{pending} {current}".strip()
+
+
+def split_stable_and_pending(text: str):
+    text = normalize_text(text).replace("...", "…").strip()
+
+    if not text:
+        return "", ""
+
+    # Find the last clear sentence-ending punctuation.
+    last_sentence_end = -1
+
+    for i, char in enumerate(text):
+        if char in ".!?":
+            last_sentence_end = i + 1
+
+    # If there is no complete sentence yet, keep everything pending.
+    if last_sentence_end == -1:
+        return "", text.strip(" .…")
+
+    # Stable = completed sentence(s)
+    stable = text[:last_sentence_end].strip()
+
+    # Pending = unfinished tail after the last sentence end
+    pending = text[last_sentence_end:].strip(" .…")
+
+    return stable, pending
 
 
 def is_bad_transcript(text: str) -> bool:
@@ -334,12 +248,10 @@ def transcribe_and_translate(pcm_bytes: bytes):
     if is_bad_transcript(fi_text):
         return None
 
-    en_text = translate_fi_to_en(fi_text)
-
     return {
         "type": "subtitle",
         "fi": fi_text,
-        "en": en_text,
+        "en": "",
         "rms": round(rms, 1),
     }
 
@@ -369,8 +281,7 @@ def startup():
 
 @app.get("/")
 def index():
-    return HTMLResponse(HTML)
-
+    return FileResponse("static/index.html")
 
 @app.websocket("/ws")
 async def websocket_endpoint(websocket: WebSocket):
@@ -378,11 +289,13 @@ async def websocket_endpoint(websocket: WebSocket):
     print("Browser connected.", flush=True)
 
     audio_buffer = bytearray()
-    last_fi_text = ""
+    last_output_fi = ""
+    pending_fi = ""
     chunk_counter = 0
+    pending_chunks = 0
 
     async def process_chunk(chunk_bytes: bytes, reason: str):
-        nonlocal last_fi_text
+        nonlocal last_output_fi, pending_fi, pending_chunks
 
         async with inference_lock:
             result = await asyncio.to_thread(transcribe_and_translate, chunk_bytes)
@@ -390,15 +303,53 @@ async def websocket_endpoint(websocket: WebSocket):
         if result is None:
             return
 
-        if result["fi"] == last_fi_text:
+        raw_fi = normalize_text(result["fi"])
+
+        if is_bad_transcript(raw_fi):
             return
 
-        last_fi_text = result["fi"]
+        raw_fi = remove_repeated_prefix(last_output_fi, raw_fi)
+
+        merged_fi = merge_pending_with_current(pending_fi, raw_fi)
+
+        stable_fi, new_pending = split_stable_and_pending(merged_fi)
+        pending_fi = new_pending
+        pending_chunks = 0 if not pending_fi else pending_chunks
+
+        if not stable_fi:
+            pending_chunks += 1
+            print(f"\nPENDING FI: {pending_fi}", flush=True)
+
+            if pending_chunks >=2:
+                print(f"\ndROPPED OLD PENDING FI: {pending_fi}", flush = True)
+                pending_fi = ""
+                pending_chunks = 0
+            
+            if reason == "flush" and pending_fi and not is_bad_transcript(pending_fi):
+                stable_fi = pending_fi
+                pending_fi = ""
+                pending_chunks = 0
+            else:
+                return
+
+        stable_fi = remove_repeated_prefix(last_output_fi, stable_fi)
+
+        if not stable_fi or is_bad_transcript(stable_fi):
+            return
+
+        last_output_fi = stable_fi
+
+        en_text = translate_fi_to_en(stable_fi)
+
+        result["fi"] = stable_fi
+        result["en"] = en_text
         result["start_time"] = reason
 
         print(f"\nFI: {result['fi']}", flush=True)
         print(f"EN: {result['en']}", flush=True)
         print(f"RMS: {result['rms']} | reason: {reason}", flush=True)
+        
+        pending_chunks = 0
 
         await websocket.send_text(json.dumps(result, ensure_ascii=False))
 
