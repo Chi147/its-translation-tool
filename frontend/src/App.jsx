@@ -169,7 +169,7 @@ export default function App() {
     }
   
     latestTranslationRef.current = cleanText;
-    setLatestTranslation(cleanText);
+    // setLatestTranslation(cleanText);
   
     // This is for Debug View / full copied text
     setTranslation((prev) => `${prev}${cleanText} `);
@@ -188,15 +188,21 @@ export default function App() {
       socket.onmessage = (event) => {
         try {
           const message = JSON.parse(event.data);
-
-          const translatedText =
-            message.text ||
-            message.translation ||
-            message.en ||
-            message.english ||
-            "";
-
-          addTranslation(translatedText);
+      
+          if (message.type === "translation") {
+            const translatedText =
+              message.text ||
+              message.translation ||
+              message.en ||
+              message.english ||
+              "";
+      
+            addTranslation(translatedText);
+          }
+      
+          if (message.type === "subtitle") {
+            setLatestTranslation(message.text || "");
+          }
         } catch {
           // Fallback if backend sends plain text instead of JSON
           addTranslation(event.data);
@@ -431,7 +437,7 @@ export default function App() {
                 <p className="section-label">Listening Now</p>
                 <div className="realtime-card">
                   {realtimeText || (
-                    <span className="placeholder">Waiting for speech...</span>
+                    <span className="placeholder"></span>
                   )}
                 </div>
               </div>
@@ -483,7 +489,6 @@ export default function App() {
                 <div className="latest-translation-card">
                   {latestTranslation || (
                     <span className="placeholder">
-                      Latest translation will appear here...
                     </span>
                   )}
                 </div>
