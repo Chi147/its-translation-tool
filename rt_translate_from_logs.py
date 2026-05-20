@@ -5,9 +5,20 @@ import asyncio
 import json
 import threading
 import websockets
+import argparse
 
 from transformers import AutoTokenizer, AutoModelForSeq2SeqLM
 
+parser = argparse.ArgumentParser()
+parser.add_argument(
+    "--mode",
+    choices=["fi-en", "en-fi"],
+    default="fi-en",
+    help="Translation direction: fi-en or en-fi"
+)
+
+args, _ = parser.parse_known_args()
+TRANSLATION_MODE = args.mode
 
 # =========================
 # Subtitle display logic
@@ -45,14 +56,65 @@ def estimate_subtitle_duration(text: str, queue_size: int = 0) -> float:
         min(MAX_SUBTITLE_SECONDS, duration)
     )
 
+ABBREVIATIONS = [
+    "i.e.",
+    "e.g.",
+    "etc.",
+    "vs.",
+    "Mr.",
+    "Mrs.",
+    "Ms.",
+    "Dr.",
+    "Prof.",
+    "U.S.",
+    "U.K.",
+]
+
+
+def protect_abbreviations(text: str):
+    replacements = {}
+
+    for abbr in ABBREVIATIONS:
+        pattern = re.compile(re.escape(abbr), re.IGNORECASE)
+
+        while True:
+            match = pattern.search(text)
+            if not match:
+                break
+
+            token = f"__ABBR_{len(replacements)}__"
+            replacements[token] = match.group(0)
+
+            text = text[:match.start()] + token + text[match.end():]
+
+    return text, replacements
+
+
+def restore_abbreviations(text: str, replacements: dict) -> str:
+    for token, original in replacements.items():
+        text = text.replace(token, original)
+
+    return text
+
 
 def split_into_sentence_parts(text: str):
     text = clean_text(text)
 
-    # Split by strong sentence endings, but keep punctuation.
-    parts = re.findall(r"[^.!?…]+[.!?…]+[\"')\]]?|[^.!?…]+$", text)
+    protected_text, replacements = protect_abbreviations(text)
 
-    return [clean_text(part) for part in parts if clean_text(part)]
+    # Split only after real sentence-ending punctuation.
+    parts = re.split(r"(?<=[.!?…])\s+", protected_text)
+
+    restored_parts = []
+
+    for part in parts:
+        part = restore_abbreviations(part, replacements)
+        part = clean_text(part)
+
+        if part:
+            restored_parts.append(part)
+
+    return restored_parts
 
 
 def find_best_split_index(text: str, limit: int = SCREEN_MAX) -> int:
@@ -61,9 +123,9 @@ def find_best_split_index(text: str, limit: int = SCREEN_MAX) -> int:
 
     candidates = []
 
-    # 1. Prefer punctuation / phrase boundaries.
+    # 1. Prefer commas and phrase punctuation.
     for i in range(min_good_split, len(search_text)):
-        if search_text[i] in [",", ";", ":", "—"]:
+        if search_text[i] in [",", ";", ":", "—", "-"]:
             candidates.append(i + 1)
 
     if candidates:
@@ -71,7 +133,7 @@ def find_best_split_index(text: str, limit: int = SCREEN_MAX) -> int:
 
     # 2. Prefer connector words.
     connector_re = re.compile(
-        r"\s(but|because|so|and|which|when|if|that|while|although|however)\s",
+        r"\s(and|but|because|so|which|when|if|that|while|although|however|then)\s",
         re.IGNORECASE,
     )
 
@@ -111,6 +173,22 @@ def split_long_sentence(sentence: str):
     return chunks
 
 
+def build_subtitle_chunks(translated_text: str):
+    # This uses the exact same translated text as the latest translation box.
+    sentence_parts = split_into_sentence_parts(translated_text)
+
+    chunks = []
+
+    for sentence in sentence_parts:
+        if len(sentence) <= SCREEN_MAX:
+            chunks.append(wrap_to_two_lines(sentence))
+        else:
+            for chunk in split_long_sentence(sentence):
+                chunks.append(wrap_to_two_lines(chunk))
+
+    return chunks
+
+
 def wrap_to_two_lines(chunk: str) -> str:
     text = clean_text(chunk)
 
@@ -144,19 +222,6 @@ def wrap_to_two_lines(chunk: str) -> str:
 
     return text
 
-
-def build_subtitle_chunks(translated_text: str):
-    sentence_parts = split_into_sentence_parts(translated_text)
-
-    chunks = []
-
-    for sentence in sentence_parts:
-        long_chunks = split_long_sentence(sentence)
-
-        for chunk in long_chunks:
-            chunks.append(wrap_to_two_lines(chunk))
-
-    return chunks
 
 # =========================
 # Translation WebSocket
@@ -264,13 +329,6 @@ async def subtitle_player():
 
         await asyncio.sleep(duration)
 
-        # Clear subtitle before showing the next one.
-        await _broadcast_message({
-            "type": "subtitle",
-            "text": "",
-            "clear": True
-        })
-
         await asyncio.sleep(SUBTITLE_GAP_SECONDS)
 
         subtitle_queue.task_done()
@@ -311,6 +369,32 @@ def send_translation_to_ui(text):
         translation_loop
     )
 
+def send_bilinguala_to_ui(source_text: str, target_text: str):
+    if translation_loop is None:
+        print("[translator websocket] Loop not ready", flush=True)
+        return
+    
+    if TRANSLATION_MODE == "fi-en":
+        payload = {
+            "type": "bilingual",
+            "source": "fi",
+            "fi": source_text,
+            "en": target_text,
+        }
+
+    else:
+        payload = {
+            "type": "bilingual",
+            "source": "en",
+            "fi": target_text,
+            "en": source_text,
+        }
+
+    asyncio.run_coroutine_threadsafe(
+        _broadcast_message(payload),
+        translation_loop
+    )
+
 # Start websocket server immediately
 start_translation_ws_thread()
 
@@ -319,18 +403,46 @@ start_translation_ws_thread()
 # Translation model
 # =========================
 
-MODEL_NAME = "Helsinki-NLP/opus-mt-tc-big-fi-en"
+FI_TO_EN_MODEL = "Helsinki-NLP/opus-mt-tc-big-fi-en"
+EN_TO_FI_MODEL = "Helsinki-NLP/opus-mt-en-fi"
+
 
 device = "cuda" if torch.cuda.is_available() else "cpu"
 
+MODE_CONFIG = {
+    "fi-en": {
+        "source_lang": "fi",
+        "target_lang": "en",
+        "source_label": "FI",
+        "target_label": "EN",
+        "model_name": FI_TO_EN_MODEL,
+    },
+    "en-fi": {
+        "source_lang": "end",
+        "target_lang": "fi",
+        "source_label": "EN",
+        "target_label": "FI",
+        "model_name": EN_TO_FI_MODEL,
+    }
+}
+
+mode_config = MODE_CONFIG[TRANSLATION_MODE]
+
+MODEL_NAME = mode_config["model_name"]
+SOURCE_LABEL = mode_config["source_label"]
+TARGET_LABEL = mode_config["target_label"]
+
+print(
+    f"[translator] Mode: {TRANSLATION_MODE} "
+    f"{SOURCE_LABEL} -> {TARGET_LABEL}",
+    flush = True
+)
+
 print(f"[translator] Loading {MODEL_NAME} on {device}", flush=True)
 
-tokenizer = AutoTokenizer.from_pretrained(MODEL_NAME)
-model = AutoModelForSeq2SeqLM.from_pretrained(MODEL_NAME).to(device)
+tokenizer=AutoTokenizer.from_pretrained(MODEL_NAME)
+model=AutoModelForSeq2SeqLM.from_pretrained(MODEL_NAME).to(device)
 model.eval()
-
-print("[translator] Model loaded", flush=True)
-
 
 # =========================
 # Log parsing
@@ -372,23 +484,27 @@ for line in sys.stdin:
     if not match:
         continue
 
-    fi_text = match.group(1).strip()
+    source_text=match.group(1).strip()
 
-    if not fi_text:
+    if not source_text:
         continue
-
     try:
-        print(f"[translator] FI Sentence detected: {fi_text}", flush=True)
+        print(
+            f"[translator] {SOURCE_LABEL} Sentence detected: {source_text}", flush=True
+        )
 
-        en_text = translate(fi_text)
+        target_text = translate(source_text)
 
-        print(f"EN Sentence: {en_text}\n", flush=True)
+        print(f"{TARGET_LABEL} Sentence: {target_text}\n", flush=True)
 
-        # Full translation for debug/history
-        send_translation_to_ui(en_text)
+        # Old message type: keeps previous translation/history UI working
+        send_translation_to_ui(target_text)
+
+        # Send both original and translated text to UI
+        send_bilinguala_to_ui(source_text, target_text)
 
         # Readable timed subtitles for live display
-        send_subtitles_to_ui(en_text)
+        send_subtitles_to_ui(target_text)
 
     except Exception as e:
         print(f"[translator error] {e}", flush=True)

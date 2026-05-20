@@ -89,6 +89,12 @@ export default function App() {
   const [latestTranslation, setLatestTranslation] = useState("");
   const [translationHistory, setTranslationHistory] = useState([]);
 
+  const [translationMeta, setTranslationMeta] = useState({
+    sourceLanguage: "",
+    targetLanguage: "",
+    direction: "",
+  });
+
   useEffect(() => {
     if (!isRecording) return;
 
@@ -191,17 +197,23 @@ export default function App() {
       
           if (message.type === "translation") {
             const translatedText =
-              message.text ||
               message.translation ||
+              message.text ||
               message.en ||
               message.english ||
               "";
-      
+          
+            setTranslationMeta({
+              sourceLanguage: message.source_language || "",
+              targetLanguage: message.target_language || "",
+              direction: message.direction || "",
+            });
+          
             addTranslation(translatedText);
           }
       
           if (message.type === "subtitle") {
-            setLatestTranslation(message.text || "");
+            setLatestTranslation(message.clear ? "" : message.text || "");
           }
         } catch {
           // Fallback if backend sends plain text instead of JSON
@@ -258,6 +270,12 @@ export default function App() {
       setFinalSentences([]);
       setLatestTranslation("");
       setTranslationHistory([]);
+
+      setTranslationMeta({
+        sourceLanguage: "",
+        targetLanguage: "",
+        direction: "",
+      });
   
       finalTranscriptRef.current = "";
       latestTranslationRef.current = "";
@@ -343,6 +361,11 @@ export default function App() {
     setFinalSentences([]);
     setLatestTranslation("");
     setTranslationHistory([]);
+    setTranslationMeta({
+      sourceLanguage: "",
+      targetLanguage: "",
+      direction: "",
+    });
 
     finalTranscriptRef.current = "";
     latestTranslationRef.current = "";
@@ -468,7 +491,12 @@ export default function App() {
                 <span className="icon-badge">
                   <TranslateIcon />
                 </span>
-                <h2>Translated Text</h2>
+                <h2>
+                  Translated Text
+                  {translationMeta.sourceLanguage && translationMeta.targetLanguage
+                    ? ` (${translationMeta.sourceLanguage.toUpperCase()} → ${translationMeta.targetLanguage.toUpperCase()})`
+                    : ""}
+                </h2>
               </div>
 
               <button
@@ -550,7 +578,12 @@ export default function App() {
                 <span className="icon-badge">
                   <TranslateIcon />
                 </span>
-                <h2>Translated Text</h2>
+                <h2>
+                  Translated Text
+                  {translationMeta.sourceLanguage && translationMeta.targetLanguage
+                    ? ` (${translationMeta.sourceLanguage.toUpperCase()} → ${translationMeta.targetLanguage.toUpperCase()})`
+                    : ""}
+                </h2>
               </div>
 
               <button
