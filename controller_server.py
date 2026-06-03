@@ -3,6 +3,7 @@ import os
 import shlex
 import signal
 import subprocess
+import sys
 import time
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
@@ -27,37 +28,66 @@ MODES = {
     },
 }
 
+TRANSLATION_PROVIDERS = {
+    "auto": {
+        "label": "Auto select provider",
+    },
+    "helsinki": {
+        "label": "Helsinki-NLP local fallback",
+    },
+    "qwen": {
+        "label": "Qwen local school server",
+    },
+    "openai": {
+        "label": "OpenAI cloud API",
+    },
+}
+
 pipeline_process = None
 current_mode = None
+current_provider = None
+current_model = None
 
 
 def is_pipeline_running():
     return pipeline_process is not None and pipeline_process.poll() is None
 
 
-def build_pipeline_command(mode):
+def build_pipeline_command(mode, provider="auto", model=None):
     config = MODES[mode]
 
+    python_path = shlex.quote(sys.executable)
     translator_path = shlex.quote(str(TRANSLATOR_SCRIPT))
+    provider_arg = shlex.quote(provider)
+
+    translator_command = (
+        f"PYTHONUNBUFFERED=1 {python_path} {translator_path} "
+        f"--mode {shlex.quote(config['translator_mode'])} "
+        f"--provider {provider_arg}"
+    )
+
+    if model:
+        model_arg = shlex.quote(model)
+        translator_command += f" --model {model_arg}"
 
     return (
         "PYTHONUNBUFFERED=1 "
-        f"python3 -m RealtimeSTT_server.stt_server "
-        f"--language {config['stt_language']} "
+        f"{python_path} -m RealtimeSTT_server.stt_server "
+        f"--language {shlex.quote(config['stt_language'])} "
         "--faster_whisper_vad_filter "
         "2>&1 | "
-        "PYTHONUNBUFFERED=1 "
-        f"python3 {translator_path} "
-        f"--mode {config['translator_mode']}"
+        f"{translator_command}"
     )
 
 
 def stop_pipeline():
-    global pipeline_process, current_mode
+    global pipeline_process, current_mode, current_provider, current_model
 
     if not is_pipeline_running():
         pipeline_process = None
         current_mode = None
+        current_provider = None
+        current_model = None
         return {
             "running": False,
             "message": "No pipeline was running.",
@@ -75,6 +105,8 @@ def stop_pipeline():
     finally:
         pipeline_process = None
         current_mode = None
+        current_provider = None
+        current_model = None
 
     return {
         "running": False,
@@ -82,8 +114,8 @@ def stop_pipeline():
     }
 
 
-def start_pipeline(mode):
-    global pipeline_process, current_mode
+def start_pipeline(mode, provider="auto", model=None):
+    global pipeline_process, current_mode, current_provider, current_model
 
     if mode not in MODES:
         return {
@@ -91,10 +123,24 @@ def start_pipeline(mode):
             "allowed_modes": list(MODES.keys()),
         }
 
+    if provider not in TRANSLATION_PROVIDERS:
+        return {
+            "error": f"Invalid provider: {provider}",
+            "allowed_providers": list(TRANSLATION_PROVIDERS.keys()),
+        }
+
     if is_pipeline_running():
         return {
             "running": True,
             "mode": current_mode,
+            "label": MODES[current_mode]["label"] if current_mode else None,
+            "provider": current_provider,
+            "provider_label": (
+                TRANSLATION_PROVIDERS[current_provider]["label"]
+                if current_provider
+                else None
+            ),
+            "model": current_model,
             "message": "Pipeline is already running. Use /switch-mode to restart.",
         }
 
@@ -108,7 +154,7 @@ def start_pipeline(mode):
             "error": f"Translator script not found: {TRANSLATOR_SCRIPT}",
         }
 
-    command = build_pipeline_command(mode)
+    command = build_pipeline_command(mode, provider, model)
 
     print(f"[controller] Starting pipeline in mode: {mode}", flush=True)
     print(f"[controller] Command: {command}", flush=True)
@@ -128,35 +174,62 @@ def start_pipeline(mode):
     if not is_pipeline_running():
         pipeline_process = None
         current_mode = None
+        current_provider = None
+        current_model = None
 
         return {
             "running": False,
             "mode": None,
+            "provider": None,
+            "model": None,
             "error": "Pipeline started but exited immediately. Check the controller terminal logs.",
         }
 
     current_mode = mode
+    current_provider = provider
+    current_model = model
 
     return {
         "running": True,
         "mode": current_mode,
         "label": MODES[mode]["label"],
+        "provider": current_provider,
+        "provider_label": TRANSLATION_PROVIDERS[current_provider]["label"],
+        "model": current_model,
         "message": "Pipeline started.",
     }
 
 
-def switch_mode(mode):
+def switch_mode(mode, provider="auto", model=None):
     stop_pipeline()
     time.sleep(0.5)
-    return start_pipeline(mode)
+    return start_pipeline(mode, provider, model)
 
 
 def get_status():
+    global pipeline_process, current_mode, current_provider, current_model
+
+    running = is_pipeline_running()
+
+    if not running:
+        pipeline_process = None
+        current_mode = None
+        current_provider = None
+        current_model = None
+
     return {
-        "running": is_pipeline_running(),
+        "running": running,
         "mode": current_mode,
         "label": MODES[current_mode]["label"] if current_mode else None,
+        "provider": current_provider,
+        "provider_label": (
+            TRANSLATION_PROVIDERS[current_provider]["label"]
+            if current_provider
+            else None
+        ),
+        "model": current_model,
         "available_modes": MODES,
+        "available_providers": TRANSLATION_PROVIDERS,
     }
 
 
@@ -168,7 +241,6 @@ class ControllerHandler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(body)))
 
-        # Allow React frontend to call this controller.
         self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
         self.send_header("Access-Control-Allow-Headers", "Content-Type")
@@ -200,14 +272,18 @@ class ControllerHandler(BaseHTTPRequestHandler):
 
             if self.path == "/start":
                 mode = body.get("mode", "fi-en")
-                self.send_json(start_pipeline(mode))
+                provider = body.get("provider", "auto")
+                model = body.get("model")
+                self.send_json(start_pipeline(mode, provider, model))
 
             elif self.path == "/stop":
                 self.send_json(stop_pipeline())
 
             elif self.path == "/switch-mode":
                 mode = body.get("mode")
-                self.send_json(switch_mode(mode))
+                provider = body.get("provider", "auto")
+                model = body.get("model")
+                self.send_json(switch_mode(mode, provider, model))
 
             else:
                 self.send_json({"error": "Not found"}, status=404)

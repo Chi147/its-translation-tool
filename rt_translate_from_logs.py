@@ -9,16 +9,63 @@ import argparse
 
 from transformers import AutoTokenizer, AutoModelForSeq2SeqLM
 
+from llm_translation_provider import (
+    translate_with_llm,
+    LLMTranslationError,
+    get_env,
+)
+
 parser = argparse.ArgumentParser()
+
 parser.add_argument(
     "--mode",
     choices=["fi-en", "en-fi"],
     default="fi-en",
-    help="Translation direction: fi-en or en-fi"
+    help="Translation direction: fi-en or en-fi",
+)
+
+parser.add_argument(
+    "--provider",
+    choices=["auto", "helsinki", "openai", "qwen"],
+    default="auto",
+    help="Translation provider: auto, helsinki, openai, or qwen",
+)
+
+parser.add_argument(
+    "--model",
+    default=None,
+    help="Optional model override. If empty, provider-specific default from .env is used.",
+)
+
+parser.add_argument(
+    "--no-ui",
+    action="store_true",
+    help="Disable websocket/subtitle UI server. Useful for command-line tests.",
 )
 
 args, _ = parser.parse_known_args()
+
 TRANSLATION_MODE = args.mode
+REQUESTED_PROVIDER = args.provider
+REQUESTED_MODEL = args.model
+ENABLE_UI = not args.no_ui
+
+
+def resolve_runtime_provider(requested_provider: str) -> str:
+    if requested_provider == "helsinki":
+        return "helsinki"
+
+    if requested_provider in ["openai", "qwen"]:
+        return requested_provider
+
+    if get_env("QWEN_BASE_URL"):
+        return "qwen"
+
+    if get_env("OPENAI_API_KEY"):
+        return "openai"
+
+    return "helsinki"
+
 
 # =========================
 # Subtitle display logic
@@ -350,6 +397,9 @@ async def _enqueue_subtitles(text):
 
 
 def send_subtitles_to_ui(text):
+    if not ENABLE_UI:
+        return
+
     if translation_loop is None:
         print("[subtitle] Loop not ready", flush=True)
         return
@@ -360,6 +410,9 @@ def send_subtitles_to_ui(text):
     )
 
 def send_translation_to_ui(text):
+    if not ENABLE_UI:
+        return
+
     if translation_loop is None:
         print("[translator websocket] Loop not ready", flush=True)
         return
@@ -370,6 +423,9 @@ def send_translation_to_ui(text):
     )
 
 def send_bilinguala_to_ui(source_text: str, target_text: str):
+    if not ENABLE_UI:
+        return
+
     if translation_loop is None:
         print("[translator websocket] Loop not ready", flush=True)
         return
@@ -395,8 +451,11 @@ def send_bilinguala_to_ui(source_text: str, target_text: str):
         translation_loop
     )
 
-# Start websocket server immediately
-start_translation_ws_thread()
+# Start websocket server unless disabled for CLI tests.
+if ENABLE_UI:
+    start_translation_ws_thread()
+else:
+    print("[translator websocket] UI disabled for this run", flush=True)
 
 
 # =========================
@@ -415,15 +474,19 @@ MODE_CONFIG = {
         "target_lang": "en",
         "source_label": "FI",
         "target_label": "EN",
+        "source_language_name": "Finnish",
+        "target_language_name": "English",
         "model_name": FI_TO_EN_MODEL,
     },
     "en-fi": {
-        "source_lang": "end",
+        "source_lang": "en",
         "target_lang": "fi",
         "source_label": "EN",
         "target_label": "FI",
+        "source_language_name": "English",
+        "target_language_name": "Finnish",
         "model_name": EN_TO_FI_MODEL,
-    }
+    },
 }
 
 mode_config = MODE_CONFIG[TRANSLATION_MODE]
@@ -431,11 +494,21 @@ mode_config = MODE_CONFIG[TRANSLATION_MODE]
 MODEL_NAME = mode_config["model_name"]
 SOURCE_LABEL = mode_config["source_label"]
 TARGET_LABEL = mode_config["target_label"]
+SOURCE_LANGUAGE_NAME = mode_config["source_language_name"]
+TARGET_LANGUAGE_NAME = mode_config["target_language_name"]
+ACTIVE_PROVIDER = resolve_runtime_provider(REQUESTED_PROVIDER)
 
 print(
     f"[translator] Mode: {TRANSLATION_MODE} "
     f"{SOURCE_LABEL} -> {TARGET_LABEL}",
-    flush = True
+    flush=True,
+)
+
+print(
+    f"[translator] Requested provider: {REQUESTED_PROVIDER}, "
+    f"active provider: {ACTIVE_PROVIDER}, "
+    f"model override: {REQUESTED_MODEL}",
+    flush=True,
 )
 
 print(f"[translator] Loading {MODEL_NAME} on {device}", flush=True)
@@ -452,12 +525,12 @@ ansi_re = re.compile(r"\x1b\[[0-9;]*m")
 sentence_re = re.compile(r"Sentence:\s*(.+)$")
 
 
-def translate(text: str) -> str:
+def translate_with_helsinki(text: str) -> str:
     inputs = tokenizer(
         text,
         return_tensors="pt",
         truncation=True,
-        max_length=512
+        max_length=512,
     ).to(device)
 
     with torch.no_grad():
@@ -469,6 +542,36 @@ def translate(text: str) -> str:
         )
 
     return tokenizer.decode(output[0], skip_special_tokens=True)
+
+
+def translate(text: str) -> str:
+    if ACTIVE_PROVIDER == "helsinki":
+        return translate_with_helsinki(text)
+
+    try:
+        return translate_with_llm(
+            text=text,
+            provider=ACTIVE_PROVIDER,
+            source_language=SOURCE_LANGUAGE_NAME,
+            target_language=TARGET_LANGUAGE_NAME,
+            model=REQUESTED_MODEL,
+        )
+
+    except LLMTranslationError as e:
+        print(
+            f"[translator fallback] LLM provider error: {e}. "
+            f"Falling back to Helsinki-NLP.",
+            flush=True,
+        )
+        return translate_with_helsinki(text)
+
+    except Exception as e:
+        print(
+            f"[translator fallback] Unexpected {ACTIVE_PROVIDER} error: {e}. "
+            f"Falling back to Helsinki-NLP.",
+            flush=True,
+        )
+        return translate_with_helsinki(text)
 
 
 print("[translator] Ready. Waiting for Sentence lines...\n", flush=True)
