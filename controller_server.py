@@ -36,7 +36,7 @@ TRANSLATION_PROVIDERS = {
         "label": "Helsinki-NLP local fallback",
     },
     "qwen": {
-        "label": "Qwen local school server",
+        "label": "Qwen via local Ollama",
     },
     "openai": {
         "label": "OpenAI cloud API",

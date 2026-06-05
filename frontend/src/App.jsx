@@ -184,7 +184,7 @@ export default function App() {
     }
   
     latestTranslationRef.current = cleanText;
-    // setLatestTranslation(cleanText);
+    setLatestTranslation(cleanText);
   
     // This is for Debug View / full copied text
     setTranslation((prev) => `${prev}${cleanText} `);

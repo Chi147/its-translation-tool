@@ -482,7 +482,7 @@ def parse_arguments():
                         help='Beam size for the real-time transcription model. A smaller beam size allows for faster real-time processing but may reduce accuracy. Default is 3.')
 
     parser.add_argument('--initial_prompt', type=str,
-                        default="Incomplete thoughts should end with '...'. Examples of complete thoughts: 'The sky is blue.' 'She walked home.' Examples of incomplete thoughts: 'When the sky...' 'Because he...'",
+                        default="",
                         help='Initial prompt that guides the transcription model to produce transcriptions in a particular style or format. The default provides instructions for handling sentence completions and ellipsis usage.')
 
     parser.add_argument('--end_of_sentence_detection_pause', type=float, default=0.45,

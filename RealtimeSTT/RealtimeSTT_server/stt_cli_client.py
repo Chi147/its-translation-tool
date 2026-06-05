@@ -15,8 +15,8 @@ from RealtimeSTT import AudioInput
 from colorama import init, Fore, Style
 init()
 
-DEFAULT_CONTROL_URL = "ws://ailab2.samk.fi:2822"
-DEFAULT_DATA_URL = "ws://ailab.samk.fi:2822"
+DEFAULT_CONTROL_URL = "ws://ailab3.samk.fi:2698"
+DEFAULT_DATA_URL = "ws://ailab3.samk.fi:2698"
 
 recording_indicator = "🔴"
 
