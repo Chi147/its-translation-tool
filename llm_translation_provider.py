@@ -44,23 +44,27 @@ def build_translation_prompt(
 Source language: {source_language}
 Target language: {target_language}
 
-Context:
+Previous finalized subtitles for context only.
+Do not translate this context again.
+
 {context}
 
-Current speech:
+Current speech to translate:
 {text}
 
 Translate only the current speech.
+Output only the translation.
 """.strip()
 
     return f"""
 Source language: {source_language}
 Target language: {target_language}
 
-Current speech:
+Current speech to translate:
 {text}
 
 Translate only the current speech.
+Output only the translation.
 """.strip()
 
 

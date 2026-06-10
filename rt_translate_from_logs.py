@@ -6,6 +6,7 @@ import json
 import threading
 import websockets
 import argparse
+from collections import deque 
 
 from transformers import AutoTokenizer, AutoModelForSeq2SeqLM
 
@@ -497,6 +498,36 @@ TARGET_LABEL = mode_config["target_label"]
 SOURCE_LANGUAGE_NAME = mode_config["source_language_name"]
 TARGET_LANGUAGE_NAME = mode_config["target_language_name"]
 ACTIVE_PROVIDER = resolve_runtime_provider(REQUESTED_PROVIDER)
+AI_CONTEXT_MAX_TURNS= 7
+ai_context_turns = deque(maxlen=AI_CONTEXT_MAX_TURNS)
+
+def build_ai_context() -> str:
+    if not ai_context_turns:
+        return ""
+    
+    lines = [
+        "Previous finalized subtitles for context only.",
+        "Do not translate these again.",
+        "",
+    ]
+
+    for index, turn in enumerate (ai_context_turns, start=1):
+        lines.append(f"{index}. {SOURCE_LABEL}: {turn['source']}")
+        lines.append(f"   {TARGET_LABEL}: {turn['target']}")
+
+    return "\n".join(lines)
+
+def remember_ai_turn(source_text: str, target_text: str) -> None:
+    source_text = clean_text(source_text)
+    target_text = clean_text(target_text)
+
+    if not source_text or not target_text:
+        return 
+    
+    ai_context_turns.append({
+        "source": source_text,
+        "target": target_text,
+    })
 
 print(
     f"[translator] Mode: {TRANSLATION_MODE} "
@@ -548,6 +579,8 @@ def translate(text: str) -> str:
     if ACTIVE_PROVIDER == "helsinki":
         return translate_with_helsinki(text)
 
+    context = build_ai_context()
+
     try:
         return translate_with_llm(
             text=text,
@@ -555,6 +588,7 @@ def translate(text: str) -> str:
             source_language=SOURCE_LANGUAGE_NAME,
             target_language=TARGET_LANGUAGE_NAME,
             model=REQUESTED_MODEL,
+            context=context,
         )
 
     except LLMTranslationError as e:
@@ -597,6 +631,9 @@ for line in sys.stdin:
         )
 
         target_text = translate(source_text)
+
+        if ACTIVE_PROVIDER != "helsinki":
+            remember_ai_turn(source_text, target_text)
 
         print(f"{TARGET_LABEL} Sentence: {target_text}\n", flush=True)
 
