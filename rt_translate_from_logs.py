@@ -6,9 +6,8 @@ import json
 import threading
 import websockets
 import argparse
-from collections import deque
-from difflib import SequenceMatcher
 import time
+from collections import deque
 
 from transformers import AutoTokenizer, AutoModelForSeq2SeqLM
 
@@ -77,17 +76,14 @@ def resolve_runtime_provider(requested_provider: str) -> str:
 CPL_MAX = 42
 SCREEN_MAX = CPL_MAX * 2
 
-TARGET_CPS = 24
-FAST_CPS = 30
-
 MIN_SUBTITLE_SECONDS = 1.0
 MAX_SUBTITLE_SECONDS = 3.2
 SUBTITLE_GAP_SECONDS = 0.05
 
-# Live subtitles should not build a long backlog.
-# When a newer translation arrives, old waiting chunks are usually already stale.
-CLEAR_PENDING_SUBTITLES_ON_NEW_TRANSLATION = True
-MAX_SUBTITLE_CHUNKS_PER_TRANSLATION = 3
+# IMPORTANT:
+# The subtitle queue must not decide to drop accepted text.
+# Repetition is controlled upstream by sending each completed source sentence once.
+MAX_SUBTITLE_CHUNKS_PER_TRANSLATION = None
 
 
 def clean_text(text: str) -> str:
@@ -110,6 +106,7 @@ def estimate_subtitle_duration(text: str, queue_size: int = 0) -> float:
         MIN_SUBTITLE_SECONDS,
         min(MAX_SUBTITLE_SECONDS, duration)
     )
+
 
 ABBREVIATIONS = [
     "i.e.",
@@ -157,7 +154,7 @@ def split_into_sentence_parts(text: str):
 
     protected_text, replacements = protect_abbreviations(text)
 
-    # Split only after real sentence-ending punctuation.
+    # Split translated subtitles after sentence-ending punctuation.
     parts = re.split(r"(?<=[.!?…])\s+", protected_text)
 
     restored_parts = []
@@ -178,7 +175,8 @@ def find_best_split_index(text: str, limit: int = SCREEN_MAX) -> int:
 
     candidates = []
 
-    # 1. Prefer commas and phrase punctuation.
+    # 1. Prefer commas and phrase punctuation for display wrapping only.
+    # This does NOT define when source sentences are sent for translation.
     for i in range(min_good_split, len(search_text)):
         if search_text[i] in [",", ";", ":", "—", "-"]:
             candidates.append(i + 1)
@@ -228,22 +226,6 @@ def split_long_sentence(sentence: str):
     return chunks
 
 
-def build_subtitle_chunks(translated_text: str):
-    # This uses the exact same translated text as the latest translation box.
-    sentence_parts = split_into_sentence_parts(translated_text)
-
-    chunks = []
-
-    for sentence in sentence_parts:
-        if len(sentence) <= SCREEN_MAX:
-            chunks.append(wrap_to_two_lines(sentence))
-        else:
-            for chunk in split_long_sentence(sentence):
-                chunks.append(wrap_to_two_lines(chunk))
-
-    return chunks
-
-
 def wrap_to_two_lines(chunk: str) -> str:
     text = clean_text(chunk)
 
@@ -276,6 +258,21 @@ def wrap_to_two_lines(chunk: str) -> str:
         return text[:fallback_index] + "\n" + text[fallback_index + 1:]
 
     return text
+
+
+def build_subtitle_chunks(translated_text: str):
+    sentence_parts = split_into_sentence_parts(translated_text)
+
+    chunks = []
+
+    for sentence in sentence_parts:
+        if len(sentence) <= SCREEN_MAX:
+            chunks.append(wrap_to_two_lines(sentence))
+        else:
+            for chunk in split_long_sentence(sentence):
+                chunks.append(wrap_to_two_lines(chunk))
+
+    return chunks
 
 
 # =========================
@@ -355,6 +352,7 @@ async def _broadcast_translation(text):
         "text": text
     })
 
+
 async def subtitle_player():
     global subtitle_queue
 
@@ -383,27 +381,9 @@ async def subtitle_player():
         )
 
         await asyncio.sleep(duration)
-
         await asyncio.sleep(SUBTITLE_GAP_SECONDS)
 
         subtitle_queue.task_done()
-
-async def _clear_pending_subtitle_chunks() -> int:
-    """Remove subtitle chunks that are waiting but not currently displayed."""
-    if subtitle_queue is None:
-        return 0
-
-    removed = 0
-
-    while True:
-        try:
-            subtitle_queue.get_nowait()
-            subtitle_queue.task_done()
-            removed += 1
-        except asyncio.QueueEmpty:
-            break
-
-    return removed
 
 
 async def _enqueue_subtitles(text):
@@ -413,24 +393,15 @@ async def _enqueue_subtitles(text):
 
     chunks = build_subtitle_chunks(text)
 
-    if MAX_SUBTITLE_CHUNKS_PER_TRANSLATION:
+    if MAX_SUBTITLE_CHUNKS_PER_TRANSLATION is not None:
         chunks = chunks[:MAX_SUBTITLE_CHUNKS_PER_TRANSLATION]
-
-    removed = 0
-    if CLEAR_PENDING_SUBTITLES_ON_NEW_TRANSLATION:
-        removed = await _clear_pending_subtitle_chunks()
 
     for chunk in chunks:
         await subtitle_queue.put(chunk)
 
-    if removed:
-        print(
-            f"[subtitle] Dropped {removed} stale pending chunk(s)",
-            flush=True,
-        )
-
     print(
-        f"[subtitle] Queued {len(chunks)} subtitle chunk(s)",
+        f"[subtitle] Queued {len(chunks)} subtitle chunk(s); "
+        f"queue size is now {subtitle_queue.qsize()}",
         flush=True
     )
 
@@ -448,6 +419,7 @@ def send_subtitles_to_ui(text):
         translation_loop
     )
 
+
 def send_translation_to_ui(text):
     if not ENABLE_UI:
         return
@@ -461,6 +433,7 @@ def send_translation_to_ui(text):
         translation_loop
     )
 
+
 def send_bilinguala_to_ui(source_text: str, target_text: str):
     if not ENABLE_UI:
         return
@@ -468,7 +441,7 @@ def send_bilinguala_to_ui(source_text: str, target_text: str):
     if translation_loop is None:
         print("[translator websocket] Loop not ready", flush=True)
         return
-    
+
     if TRANSLATION_MODE == "fi-en":
         payload = {
             "type": "bilingual",
@@ -490,6 +463,7 @@ def send_bilinguala_to_ui(source_text: str, target_text: str):
         translation_loop
     )
 
+
 # Start websocket server unless disabled for CLI tests.
 if ENABLE_UI:
     start_translation_ws_thread()
@@ -503,7 +477,6 @@ else:
 
 FI_TO_EN_MODEL = "Helsinki-NLP/opus-mt-tc-big-fi-en"
 EN_TO_FI_MODEL = "Helsinki-NLP/opus-mt-en-fi"
-
 
 device = "cuda" if torch.cuda.is_available() else "cpu"
 
@@ -536,36 +509,56 @@ TARGET_LABEL = mode_config["target_label"]
 SOURCE_LANGUAGE_NAME = mode_config["source_language_name"]
 TARGET_LANGUAGE_NAME = mode_config["target_language_name"]
 ACTIVE_PROVIDER = resolve_runtime_provider(REQUESTED_PROVIDER)
-AI_CONTEXT_MAX_TURNS= 7
+
+AI_CONTEXT_MAX_TURNS = 7
 ai_context_turns = deque(maxlen=AI_CONTEXT_MAX_TURNS)
 
-def build_ai_context() -> str:
-    if not ai_context_turns:
-        return ""
-    
-    lines = [
-        "Previous subtitles for context only.",
-        "Do not translate these again.",
-        "",
-    ]
 
-    for index, turn in enumerate (ai_context_turns, start=1):
-        lines.append(f"{index}. {SOURCE_LABEL}: {turn['source']}")
-        lines.append(f"   {TARGET_LABEL}: {turn['target']}")
+def build_ai_context(current_source_context: str = "") -> str:
+    """
+    Context sent to Qwen/OpenAI.
+
+    Important: the model should translate ONLY the source_text argument,
+    but it may use this context to resolve words like technical terms,
+    pronouns, and ASR ambiguities.
+    """
+    lines = []
+
+    current_source_context = clean_text(current_source_context)
+    if current_source_context:
+        lines.extend([
+            "Current full ASR buffer for context only.",
+            "Do not translate this full buffer. Translate only the NEW SOURCE TEXT.",
+            f"{SOURCE_LABEL} CONTEXT: {current_source_context}",
+            "",
+        ])
+
+    if ai_context_turns:
+        lines.extend([
+            "Previous subtitles for context only.",
+            "Do not translate these again.",
+            "",
+        ])
+
+        for index, turn in enumerate(ai_context_turns, start=1):
+            lines.append(f"{index}. {SOURCE_LABEL}: {turn['source']}")
+            lines.append(f"   {TARGET_LABEL}: {turn['target']}")
 
     return "\n".join(lines)
+
 
 def remember_ai_turn(source_text: str, target_text: str) -> None:
     source_text = clean_text(source_text)
     target_text = clean_text(target_text)
 
     if not source_text or not target_text:
-        return 
-    
+        return
+
     ai_context_turns.append({
         "source": source_text,
         "target": target_text,
     })
+
 
 print(
     f"[translator] Mode: {TRANSLATION_MODE} "
@@ -580,11 +573,12 @@ print(
     flush=True,
 )
 
-print(f"[translator] Loading {MODEL_NAME} on {device}", flush=True)
+print(f"[translator] Loading fallback model {MODEL_NAME} on {device}", flush=True)
 
-tokenizer=AutoTokenizer.from_pretrained(MODEL_NAME)
-model=AutoModelForSeq2SeqLM.from_pretrained(MODEL_NAME).to(device)
+tokenizer = AutoTokenizer.from_pretrained(MODEL_NAME)
+model = AutoModelForSeq2SeqLM.from_pretrained(MODEL_NAME).to(device)
 model.eval()
+
 
 # =========================
 # Log parsing
@@ -602,99 +596,36 @@ partial_re = re.compile(
 
 
 # =========================
-# Partial STT active-buffer tracking logic
+# Punctuation sentence tracking with 5-second stability wait
 # =========================
 
-# Why this section exists:
-# RealtimeSTT final Sentence: only appears after pauses, so we use completed
-# sentence-like units from partial text for lower latency. The dangerous part is
-# that partial text is a growing/revising ASR buffer. A sentence that appears in
-# a later bigger partial may contain content we already translated earlier.
+# Strategy:
+# 1. Read cumulative partial text from RealtimeSTT.
+# 2. Extract completed source sentences ending in a real . ? !
+# 3. Do NOT trust a sentence immediately when punctuation first appears.
+# 4. Keep each sentence pending until that sentence text has stayed unchanged
+#    for PENDING_SENTENCE_STABILITY_SECONDS.
+# 5. If the official final "Sentence:" line arrives before the wait finishes,
+#    flush the remaining unsent sentence(s) from the final corrected text.
 #
-# This version does NOT use global "text seen before => skip forever" logic.
-# Instead it keeps an ordered committed prefix for the current ASR buffer:
-# - already translated source units are considered the front of the current buffer
-# - new partial/final text is fuzzy-trimmed against that committed prefix
-# - only the remaining tail is considered for translation
-#
-# This allows intentional repetition:
-#   "A. A. A."
-# After translating first "A.", the prefix trimmer removes only the first A.
-# The second and third A still appear in the remaining tail and are translated.
+# Commas, semicolons, colons, dashes, etc. are NOT sentence boundaries.
+# "..." is treated as unfinished speech and does NOT count as a completed sentence.
 
-FORCE_SEND_CHARS = 220
-MIN_FINAL_REMAINDER_CHARS = 12
+PENDING_SENTENCE_STABILITY_SECONDS = 5.0
 
-PENDING_SOURCE_HISTORY = 80
-MIN_PENDING_STABLE_COUNT = 3
-MIN_PENDING_AGE_SECONDS = 0.70
-MIN_STABLE_SENTENCE_CHARS = 32
+# How many source sentences from the current RealtimeSTT buffer have already
+# been translated and sent to the UI.
+committed_sentence_count = 0
 
-# Fuzzy prefix trimming. Lower is more aggressive, higher is safer but may repeat.
-COMMITTED_PREFIX_SIMILARITY = 0.78
-COMMITTED_PREFIX_MIN_WORDS = 3
-COMMITTED_COVERED_SIMILARITY = 0.86
-
-# Pending candidate matching.
-PENDING_MATCH_SIMILARITY = 0.82
-PENDING_STRONG_SIMILARITY = 0.92
-
-last_partial_send_time = time.monotonic()
-
-# Ordered source units already sent for the current active RealtimeSTT buffer.
-# This is intentionally reset after the official final Sentence: for that buffer.
-committed_source_units = []
-
-# Stable candidates waiting to be safe enough for partial translation.
-pending_source_units = deque(maxlen=PENDING_SOURCE_HISTORY)
-
-
-def debug_print_sent_source_history(reason: str, new_units=None) -> None:
-    """Print which ordered source units Python currently considers committed."""
-    new_units = new_units or []
-
-    print(f"[sent-source] {reason}", flush=True)
-
-    if new_units:
-        for index, unit in enumerate(new_units, start=1):
-            print(f"[sent-source] NEW {index}: {unit}", flush=True)
-    else:
-        print("[sent-source] NEW: none", flush=True)
-
-    if not committed_source_units:
-        print("[sent-source] COMMITTED: empty", flush=True)
-        return
-
-    print(
-        f"[sent-source] COMMITTED count={len(committed_source_units)}",
-        flush=True,
-    )
-
-    for index, unit in enumerate(committed_source_units, start=1):
-        print(f"[sent-source] COMMITTED {index}: {unit}", flush=True)
-
-
-def normalize_for_compare(text: str) -> str:
-    text = clean_text(text).lower()
-    text = re.sub(r"[^\wåäöÅÄÖ]+", " ", text, flags=re.UNICODE)
-    return clean_text(text)
-
-
-def text_similarity(a: str, b: str) -> float:
-    a_norm = normalize_for_compare(a)
-    b_norm = normalize_for_compare(b)
-
-    if not a_norm or not b_norm:
-        return 0.0
-
-    return SequenceMatcher(None, a_norm, b_norm).ratio()
-
-
-def word_count(text: str) -> int:
-    normalized = normalize_for_compare(text)
-    if not normalized:
-        return 0
-    return len(normalized.split())
+# Pending completed source sentences from the current RealtimeSTT buffer.
+# Index in this list = sentence position inside the current ASR buffer.
+# Each item:
+#   {
+#     "text": latest sentence text,
+#     "stable_since": monotonic time when this exact sentence text appeared,
+#     "last_seen": monotonic time when it was last observed,
+#   }
+pending_source_sentences = []
 
 
 def extract_latest_partial(line: str):
@@ -731,43 +662,49 @@ def extract_latest_partial(line: str):
     return partial_time, partial_text
 
 
-def extract_complete_source_units(text: str):
-    """
-    Extract completed source sentence units.
+def is_real_sentence_ending(text: str, index: int) -> bool:
+    char = text[index]
 
-    Rules:
-    - . ? ! are sentence endings.
-    - ... is live hesitation/incomplete speech, not a sentence ending.
+    if char in ["?", "!"]:
+        return True
+
+    if char != ".":
+        return False
+
+    # Treat "..." as incomplete live speech, not as a finished sentence.
+    previous_is_dot = index > 0 and text[index - 1] == "."
+    next_is_dot = index + 1 < len(text) and text[index + 1] == "."
+
+    if previous_is_dot or next_is_dot:
+        return False
+
+    return True
+
+
+def extract_complete_source_sentences(text: str):
+    """
+    Extract source sentences that end with . ? !
+
+    Only full sentence endings count.
+    Mid-sentence punctuation such as comma, semicolon, colon, dash, etc.
+    is ignored so the sentence can continue changing.
     """
     text = clean_text(text)
 
     if not text:
         return []
 
-    units = []
+    sentences = []
     start = 0
     i = 0
 
     while i < len(text):
-        char = text[i]
-        is_sentence_end = False
-
-        if char in ["?", "!"]:
-            is_sentence_end = True
-
-        elif char == ".":
-            previous_is_dot = i > 0 and text[i - 1] == "."
-            next_is_dot = i + 1 < len(text) and text[i + 1] == "."
-
-            if not previous_is_dot and not next_is_dot:
-                is_sentence_end = True
-
-        if is_sentence_end:
+        if is_real_sentence_ending(text, i):
             end = i + 1
-            unit = clean_text(text[start:end])
+            sentence = clean_text(text[start:end])
 
-            if unit:
-                units.append(unit)
+            if sentence:
+                sentences.append(sentence)
 
             start = end
 
@@ -779,470 +716,147 @@ def extract_complete_source_units(text: str):
 
         i += 1
 
-    return units
+    return sentences
 
 
-def looks_like_incomplete_finnish(chunk_text: str) -> bool:
-    text = clean_text(chunk_text)
-
-    if not text:
-        return True
-
-    lower_raw = text.lower().strip()
-    lower = lower_raw.rstrip(" ,.;:—-")
-
-    weak_endings = [
-        "että",
-        "kun",
-        "niin",
-        "mutta",
-        "koska",
-        "eli",
-        "ja",
-        "tai",
-        "sekä",
-        "sitten",
-        "siitä",
-        "tästä",
-        "on hyvä",
-        "on hyvää",
-        "täytyy",
-        "pystyy",
-        "voidaan",
-        "saadaan",
-        "tarkoittaa",
-        "riippuu",
-        "johtuu",
-        "me tehtiin näitä",
-        "missä me tehtiin näitä",
-    ]
-
-    if lower.endswith(tuple(weak_endings)):
-        return True
-
-    if lower_raw.endswith((".", "?", "!")):
-        return False
-
-    return True
+def _same_sentence_text(a: str, b: str) -> bool:
+    """Whitespace-insensitive exact match. Any real ASR text change resets the 5s timer."""
+    return clean_text(a) == clean_text(b)
 
 
-def is_too_short_for_partial(source_unit: str) -> bool:
-    source_unit = clean_text(source_unit)
-
-    if len(source_unit) >= MIN_STABLE_SENTENCE_CHARS:
-        return False
-
-    if source_unit.endswith("?") and word_count(source_unit) >= 4:
-        return False
-
-    return True
-
-
-def committed_source_text() -> str:
-    return clean_text(" ".join(committed_source_units))
-
-
-def find_word_boundary_cuts(text: str):
-    cuts = set()
-
-    for match in re.finditer(r"[\s,;:]+", text):
-        cuts.add(match.end())
-
-    for match in re.finditer(r"[.!?…]+", text):
-        cuts.add(match.end())
-
-    return sorted(cuts)
-
-
-def find_best_committed_prefix_cut(text: str):
+def update_pending_source_sentences(partial_text: str) -> None:
     """
-    Find where the already-translated committed prefix ends in the current ASR
-    buffer. Returns a character cut position, or None if no safe cut exists.
+    Update pending sentence slots from the latest cumulative partial buffer.
 
-    This is the core anti-repeat rule. It removes only the already-translated
-    front of the growing ASR buffer, so later intentional repeats still survive.
+    If a completed sentence at a given position changes, its 5-second timer
+    restarts. This is the key fix for cases like:
+      early: "Kuva on aina."
+      later: "Kuva on aina oikeastaan numeerinen esitys ..."
     """
-    text = clean_text(text)
-    committed = committed_source_text()
-
-    if not text or not committed:
-        return None
-
-    committed_norm = normalize_for_compare(committed)
-    text_norm = normalize_for_compare(text)
-
-    if not committed_norm or not text_norm:
-        return None
-
-    committed_words = committed_norm.split()
-    text_words = text_norm.split()
-
-    # Current text is only a rollback/repeat of already committed content.
-    # No new tail exists yet.
-    if len(text_words) <= len(committed_words):
-        score = text_similarity(text, committed)
-        if score >= COMMITTED_COVERED_SIMILARITY or committed_norm.startswith(text_norm):
-            return len(text)
-
-    best_cut = None
-    best_score = 0.0
-    committed_len = len(committed_norm)
-
-    # Search at word/sentence boundaries only, so we never cut in the middle
-    # of a source word.
-    for cut in find_word_boundary_cuts(text):
-        prefix = clean_text(text[:cut])
-        remainder = clean_text(text[cut:].lstrip(" ,.;:—-"))
-
-        if not prefix:
-            continue
-
-        prefix_norm = normalize_for_compare(prefix)
-        if not prefix_norm:
-            continue
-
-        prefix_words = prefix_norm.split()
-
-        if len(prefix_words) < COMMITTED_PREFIX_MIN_WORDS:
-            continue
-
-        # Do not test cuts that are absurdly far from the committed prefix size.
-        # Some tolerance is needed because ASR may rewrite "koneennäkö" as
-        # "koneen näkö" or add discourse words like "kun/niin".
-        length_ratio = len(prefix_norm) / max(1, committed_len)
-        if length_ratio < 0.45 or length_ratio > 1.45:
-            continue
-
-        score = text_similarity(prefix, committed)
-
-        # Prefer cuts that leave a meaningful tail. But allow full cut when
-        # the current partial is fully covered by committed content.
-        if not remainder and score < COMMITTED_COVERED_SIMILARITY:
-            continue
-
-        if score > best_score:
-            best_score = score
-            best_cut = cut
-
-    if best_cut is not None and best_score >= COMMITTED_PREFIX_SIMILARITY:
-        return best_cut
-
-    return None
-
-
-def trim_committed_prefix(text: str) -> str:
-    """
-    Remove the already-translated front of the current ASR buffer.
-
-    Example:
-      committed: "A."
-      current:   "A. A."
-      result:    "A."
-
-    That means real repeated speech is preserved if it appears at a new later
-    position in the buffer.
-    """
-    text = clean_text(text)
-
-    if not text:
-        return ""
-
-    cut = find_best_committed_prefix_cut(text)
-
-    if cut is None:
-        return text
-
-    remainder = clean_text(text[cut:].lstrip(" ,.;:—-"))
-
-    if remainder:
-        print(
-            f"[source-trim] removed committed prefix, remaining tail: {remainder}",
-            flush=True,
-        )
-    else:
-        print(
-            "[source-trim] current text is already covered by committed prefix",
-            flush=True,
-        )
-
-    return remainder
-
-
-def find_pending_candidate(source_unit: str):
-    source_unit = clean_text(source_unit)
-
-    if not source_unit:
-        return None
-
-    best_candidate = None
-    best_score = 0.0
-
-    for candidate in pending_source_units:
-        old_text = clean_text(candidate.get("text", ""))
-
-        if not old_text:
-            continue
-
-        old_norm = normalize_for_compare(old_text)
-        new_norm = normalize_for_compare(source_unit)
-
-        if not old_norm or not new_norm:
-            continue
-
-        if old_norm == new_norm:
-            return candidate
-
-        if new_norm.startswith(old_norm) or old_norm.startswith(new_norm):
-            return candidate
-
-        score = text_similarity(old_text, source_unit)
-
-        if score > best_score:
-            best_score = score
-            best_candidate = candidate
-
-    if best_score >= PENDING_MATCH_SIMILARITY:
-        return best_candidate
-
-    return None
-
-
-def update_pending_source_unit(source_unit: str):
-    source_unit = clean_text(source_unit)
-
-    if not source_unit:
-        return None
+    global pending_source_sentences
 
     now = time.monotonic()
-    candidate = find_pending_candidate(source_unit)
+    completed_sentences = extract_complete_source_sentences(partial_text)
 
-    if candidate is None:
-        candidate = {
-            "text": source_unit,
-            "stable_count": 1,
-            "first_seen": now,
-            "last_seen": now,
-        }
-        pending_source_units.append(candidate)
-        return candidate
+    # If ASR rolls back and reports fewer completed sentences, discard pending
+    # slots that no longer exist. Already committed slots stay counted; final
+    # Sentence will reset the whole state at the buffer boundary.
+    if len(pending_source_sentences) > len(completed_sentences):
+        pending_source_sentences = pending_source_sentences[:len(completed_sentences)]
 
-    old_text = clean_text(candidate.get("text", ""))
-    score = text_similarity(old_text, source_unit)
-    old_norm = normalize_for_compare(old_text)
-    new_norm = normalize_for_compare(source_unit)
-
-    if old_norm == new_norm or score >= PENDING_STRONG_SIMILARITY:
-        candidate["stable_count"] = int(candidate.get("stable_count", 1)) + 1
-
-        if len(source_unit) >= len(old_text):
-            candidate["text"] = source_unit
-
-    elif new_norm.startswith(old_norm):
-        # Meaning extended, so wait for it to stabilize again.
-        candidate["text"] = source_unit
-        candidate["stable_count"] = 1
-
-    elif old_norm.startswith(new_norm):
-        # Temporary ASR rollback; keep the longer candidate.
-        candidate["stable_count"] = max(1, int(candidate.get("stable_count", 1)))
-
-    else:
-        candidate["text"] = source_unit
-        candidate["stable_count"] = 1
-
-    candidate["last_seen"] = now
-    return candidate
-
-
-def pending_candidate_is_ready(candidate) -> bool:
-    if not candidate:
-        return False
-
-    text = clean_text(candidate.get("text", ""))
-
-    if not text:
-        return False
-
-    if looks_like_incomplete_finnish(text):
-        return False
-
-    if is_too_short_for_partial(text):
-        return False
-
-    stable_count = int(candidate.get("stable_count", 1))
-    age = time.monotonic() - float(candidate.get("first_seen", time.monotonic()))
-
-    return stable_count >= MIN_PENDING_STABLE_COUNT and age >= MIN_PENDING_AGE_SECONDS
-
-
-def remove_pending_units_matching(source_text: str) -> None:
-    source_units = extract_complete_source_units(source_text)
-
-    if not source_units:
-        source_units = [clean_text(source_text)]
-
-    keep = []
-
-    for candidate in pending_source_units:
-        candidate_text = clean_text(candidate.get("text", ""))
-
-        if not candidate_text:
+    for index, sentence in enumerate(completed_sentences):
+        sentence = clean_text(sentence)
+        if not sentence:
             continue
 
-        matched = False
+        if index >= len(pending_source_sentences):
+            pending_source_sentences.append({
+                "text": sentence,
+                "stable_since": now,
+                "last_seen": now,
+            })
+            print(
+                f"[sentence-tracker] pending sentence {index + 1} first seen; "
+                f"waiting {PENDING_SENTENCE_STABILITY_SECONDS:.1f}s: {sentence}",
+                flush=True,
+            )
+            continue
 
-        for source_unit in source_units:
-            source_unit = clean_text(source_unit)
+        candidate = pending_source_sentences[index]
+        old_text = clean_text(candidate.get("text", ""))
 
-            if not source_unit:
-                continue
-
-            score = text_similarity(candidate_text, source_unit)
-            length_ratio = min(len(candidate_text), len(source_unit)) / max(len(candidate_text), len(source_unit))
-
-            if candidate_text == source_unit or (length_ratio >= 0.72 and score >= 0.90):
-                matched = True
-                break
-
-        if not matched:
-            keep.append(candidate)
-
-    pending_source_units.clear()
-    pending_source_units.extend(keep)
+        if _same_sentence_text(old_text, sentence):
+            candidate["last_seen"] = now
+        else:
+            candidate["text"] = sentence
+            candidate["stable_since"] = now
+            candidate["last_seen"] = now
+            print(
+                f"[sentence-tracker] pending sentence {index + 1} changed; "
+                f"resetting 5s timer: {sentence}",
+                flush=True,
+            )
 
 
-def build_new_partial_sentence_chunk(partial_text: str) -> str:
+def get_ready_stable_partial_sentences():
     """
-    Build a source chunk from the uncommitted tail of the current partial.
+    Return pending sentences that have stayed unchanged for at least 5 seconds.
 
-    This is where intentional repetition is protected:
-    - We first trim only the already-translated prefix.
-    - If the speaker repeats a sentence after that prefix, it remains in the tail.
+    We only return from committed_sentence_count forward, in order, so subtitle
+    order remains natural. A later sentence will not jump ahead of an earlier
+    unsent sentence.
     """
-    tail_text = trim_committed_prefix(partial_text)
+    now = time.monotonic()
+    ready_sentences = []
 
-    if not tail_text:
-        return ""
+    index = committed_sentence_count
 
-    source_units = extract_complete_source_units(tail_text)
+    while index < len(pending_source_sentences):
+        candidate = pending_source_sentences[index]
+        sentence = clean_text(candidate.get("text", ""))
+        stable_since = float(candidate.get("stable_since", now))
+        age = now - stable_since
 
-    if not source_units:
-        return ""
-
-    ready_units = []
-
-    for source_unit in source_units:
-        source_unit = clean_text(source_unit)
-
-        if not source_unit:
-            continue
-
-        candidate = update_pending_source_unit(source_unit)
-
-        if not pending_candidate_is_ready(candidate):
-            continue
-
-        candidate_text = clean_text(candidate.get("text", ""))
-
-        if not candidate_text:
-            continue
-
-        if candidate_text in ready_units:
-            continue
-
-        ready_units.append(candidate_text)
-
-        combined = clean_text(" ".join(ready_units))
-
-        if len(combined) >= FORCE_SEND_CHARS:
+        if not sentence:
             break
 
-        # Keep Qwen calls small enough for readable subtitles.
-        if len(ready_units) >= 2:
+        if age < PENDING_SENTENCE_STABILITY_SECONDS:
+            remaining = PENDING_SENTENCE_STABILITY_SECONDS - age
+            print(
+                f"[sentence-tracker] sentence {index + 1} not stable long enough; "
+                f"wait {remaining:.1f}s more: {sentence}",
+                flush=True,
+            )
             break
 
-    return clean_text(" ".join(ready_units))
+        ready_sentences.append(sentence)
+        index += 1
+
+    return ready_sentences
 
 
-def mark_source_units_translated(source_text: str, reason: str = "translated source unit") -> None:
-    source_text = clean_text(source_text)
+def get_final_unsent_sentences(final_text: str):
+    """
+    Final Sentence lines are not translated as one big paragraph.
+    They are only used to flush remaining sentence-by-sentence content that
+    was not already sent from stable partials.
+    """
+    completed_sentences = extract_complete_source_sentences(final_text)
 
-    if not source_text:
-        return
+    if not completed_sentences:
+        return []
 
-    units = extract_complete_source_units(source_text)
+    if len(completed_sentences) <= committed_sentence_count:
+        return []
 
-    if not units:
-        units = [source_text]
-
-    newly_marked_units = []
-
-    for unit in units:
-        unit = clean_text(unit)
-
-        if not unit:
-            continue
-
-        committed_source_units.append(unit)
-        newly_marked_units.append(unit)
-
-    remove_pending_units_matching(source_text)
-    debug_print_sent_source_history(reason, newly_marked_units)
+    return completed_sentences[committed_sentence_count:]
 
 
-def mark_partial_sent(source_text: str) -> None:
-    global last_partial_send_time
+def mark_completed_sentence_sent() -> None:
+    global committed_sentence_count
 
-    last_partial_send_time = time.monotonic()
-    mark_source_units_translated(
-        source_text,
-        reason="marked after Partial subtitle was sent",
+    committed_sentence_count += 1
+    print(
+        f"[sentence-tracker] committed source sentence count = {committed_sentence_count}",
+        flush=True,
     )
 
 
-def build_final_remainder_text(source_text: str) -> str:
-    """
-    For final Sentence: lines, translate only the uncommitted tail.
+def reset_sentence_tracking_state(reason: str = "final Sentence boundary") -> None:
+    global committed_sentence_count, pending_source_sentences
 
-    If partial subtitles already covered the front of the final sentence, this
-    removes that front. If the final sentence contains an intentional repeated
-    sentence later in the text, that repeated sentence stays in the tail.
-    """
-    source_text = clean_text(source_text)
-
-    if not source_text:
-        return ""
-
-    tail_text = trim_committed_prefix(source_text)
-
-    if not tail_text:
-        return ""
-
-    units = extract_complete_source_units(tail_text)
-
-    if not units:
-        units = [tail_text]
-
-    # Avoid translating tiny broken tails created by ASR punctuation changes.
-    final_units = []
-    for unit in units:
-        unit = clean_text(unit)
-        if not unit:
-            continue
-        if word_count(unit) < 2 and len(unit) < MIN_FINAL_REMAINDER_CHARS:
-            continue
-        final_units.append(unit)
-
-    return clean_text(" ".join(final_units))
+    print(
+        f"[sentence-tracker] RESET from {committed_sentence_count} to 0 "
+        f"after {reason}",
+        flush=True,
+    )
+    committed_sentence_count = 0
+    pending_source_sentences = []
 
 
-def reset_partial_force_state() -> None:
-    global last_partial_send_time
-
-    last_partial_send_time = time.monotonic()
-    print("[sent-source] RESET active source buffer after final Sentence", flush=True)
-    committed_source_units.clear()
-    pending_source_units.clear()
+# =========================
+# Translation
+# =========================
 
 def translate_with_helsinki(text: str) -> str:
     inputs = tokenizer(
@@ -1263,11 +877,11 @@ def translate_with_helsinki(text: str) -> str:
     return tokenizer.decode(output[0], skip_special_tokens=True)
 
 
-def translate(text: str) -> str:
+def translate(text: str, current_source_context: str = "") -> str:
     if ACTIVE_PROVIDER == "helsinki":
         return translate_with_helsinki(text)
 
-    context = build_ai_context()
+    context = build_ai_context(current_source_context=current_source_context)
 
     try:
         return translate_with_llm(
@@ -1296,8 +910,11 @@ def translate(text: str) -> str:
         return translate_with_helsinki(text)
 
 
-
-def translate_and_emit(source_text: str, event_label: str = "Sentence") -> bool:
+def translate_and_emit(
+    source_text: str,
+    event_label: str = "Partial sentence",
+    current_source_context: str = "",
+) -> bool:
     source_text = clean_text(source_text)
 
     if not source_text:
@@ -1308,27 +925,28 @@ def translate_and_emit(source_text: str, event_label: str = "Sentence") -> bool:
         flush=True,
     )
 
-    target_text = translate(source_text)
+    target_text = translate(source_text, current_source_context=current_source_context)
 
     if ACTIVE_PROVIDER != "helsinki":
         remember_ai_turn(source_text, target_text)
 
     print(f"{TARGET_LABEL} {event_label}: {target_text}\n", flush=True)
 
-    # Old message type: keeps previous translation/history UI working
+    # Old message type: keeps previous translation/history UI working.
     send_translation_to_ui(target_text)
 
-    # Send both original and translated text to UI
+    # Send both original and translated text to UI.
     send_bilinguala_to_ui(source_text, target_text)
 
-    # Readable timed subtitles for live display
+    # Readable timed subtitles for live display.
     send_subtitles_to_ui(target_text)
 
     return True
 
 
 print(
-    "[translator] Ready. Waiting for final Sentence lines and stable realtime sentence units...\n",
+    "[translator] Ready. Translating completed sentences after 5s stability wait. "
+    "Final Sentence lines flush only unsent sentences.\n",
     flush=True,
 )
 
@@ -1336,7 +954,7 @@ print(
 for line in sys.stdin:
     line = ansi_re.sub("", line).strip()
 
-    # Keep showing original STT logs
+    # Keep showing original STT logs.
     print(line, flush=True)
 
     # =========================
@@ -1346,37 +964,44 @@ for line in sys.stdin:
     if "Sentence:" not in line:
         partial_time, partial_text = extract_latest_partial(line)
 
-        if partial_text:
+        if not partial_text:
+            continue
+
+        print(
+            f"[partial debug] {partial_time}: {partial_text}",
+            flush=True,
+        )
+
+        update_pending_source_sentences(partial_text)
+        ready_sentences = get_ready_stable_partial_sentences()
+
+        if not ready_sentences:
             print(
-                f"[partial debug] {partial_time}: {partial_text}",
+                "[sentence-tracker] waiting for stable completed . ? ! sentence",
                 flush=True,
             )
+            continue
 
-            force_chunk = build_new_partial_sentence_chunk(partial_text)
-
-            if not force_chunk:
-                print(
-                    "[force-send] waiting for new completed sentence",
-                    flush=True,
-                )
-                continue
-
+        for source_sentence in ready_sentences:
             try:
                 print(
-                    f"[force-send] translating completed sentence unit: {force_chunk}",
+                    f"[sentence-tracker] translating next completed sentence: "
+                    f"{source_sentence}",
                     flush=True,
                 )
 
                 did_translate = translate_and_emit(
-                    force_chunk,
-                    event_label="Partial",
+                    source_sentence,
+                    event_label="Partial sentence",
+                    current_source_context=partial_text,
                 )
 
                 if did_translate:
-                    mark_partial_sent(force_chunk)
+                    mark_completed_sentence_sent()
 
             except Exception as e:
-                print(f"[force-send error] {e}", flush=True)
+                print(f"[sentence-tracker error] {e}", flush=True)
+                break
 
         continue
 
@@ -1391,48 +1016,40 @@ for line in sys.stdin:
 
     source_text = clean_text(match.group(1))
 
-    if not source_text:
-        continue
+    print(
+        f"[translator] Final {SOURCE_LABEL} Sentence received. "
+        "Flushing only unsent completed sentence(s): "
+        f"{source_text}",
+        flush=True,
+    )
 
-    try:
-        text_to_translate = build_final_remainder_text(source_text)
+    final_unsent_sentences = get_final_unsent_sentences(source_text)
 
-        if not text_to_translate:
-            print(
-                "[translator] Final Sentence received, but it is already "
-                "covered by partial subtitles. Skipping duplicate.",
-                flush=True,
-            )
-            debug_print_sent_source_history(
-                "Final Sentence skipped because these source unit(s) were already sent",
-            )
-            reset_partial_force_state()
-            continue
-
-        if text_to_translate != source_text:
-            print(
-                f"[translator] Final Sentence trimmed to new sentence unit(s): "
-                f"{text_to_translate}",
-                flush=True,
-            )
-            event_label = "Final remainder"
-        else:
-            event_label = "Sentence"
-
-        did_translate = translate_and_emit(
-            text_to_translate,
-            
-            event_label=event_label,
+    if not final_unsent_sentences:
+        print(
+            "[sentence-tracker] Final Sentence had no unsent completed sentences.",
+            flush=True,
         )
 
-        if did_translate:
-            mark_source_units_translated(
-                text_to_translate,
-                reason=f"marked after {event_label} subtitle was sent",
+    for source_sentence in final_unsent_sentences:
+        try:
+            print(
+                f"[sentence-tracker] translating final unsent sentence: "
+                f"{source_sentence}",
+                flush=True,
             )
 
-        reset_partial_force_state()
+            did_translate = translate_and_emit(
+                source_sentence,
+                event_label="Final unsent sentence",
+                current_source_context=source_text,
+            )
 
-    except Exception as e:
-        print(f"[translator error] {e}", flush=True)
-        reset_partial_force_state()
+            if did_translate:
+                mark_completed_sentence_sent()
+
+        except Exception as e:
+            print(f"[sentence-tracker final error] {e}", flush=True)
+            break
+
+    reset_sentence_tracking_state(reason="final Sentence line")
