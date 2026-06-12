@@ -79,7 +79,6 @@ def build_pipeline_command(mode, provider="auto", model=None):
         f"{translator_command}"
     )
 
-
 def stop_pipeline():
     global pipeline_process, current_mode, current_provider, current_model
 

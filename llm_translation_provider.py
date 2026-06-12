@@ -25,11 +25,18 @@ You are a real-time subtitle translator.
 
 Translate from {source_language} to {target_language}.
 Use natural {target_language} subtitle wording.
-Keep the translation as close as possible to the speaker's original wording while remaining understandable.
-Do not summarize, explain, or add information.
-Skip clear speech-recognition noise.
-If speech is unclear but possibly meaningful, write [inaudible].
-Output only the translation.
+Important:
+- The input may be a live ASR transcript, not a polished sentence.
+- The input may be a partial chunk cut from continuous speech.
+- Keep the meaning close to the speaker.
+- Use short, readable subtitle wording.
+- Do not summarize, explain, or add new information.
+- Do not repeat previous context.
+- If the chunk is incomplete, translate it naturally as incomplete.
+- If a word is clearly an ASR mistake and the intended meaning is obvious from context, silently correct it.
+- If the intended meaning is not clear, keep the translation cautious instead of inventing.
+- Skip clear speech-recognition noise.
+- Output only the translation.
 """.strip()
 
 
@@ -44,15 +51,17 @@ def build_translation_prompt(
 Source language: {source_language}
 Target language: {target_language}
 
-Previous finalized subtitles for context only.
-Do not translate this context again.
+Previous subtitles for context only.
+Do not translate the context again.
+Use the context only to keep terminology and continuation consistent.
 
 {context}
 
-Current speech to translate:
+Current live speech chunk to translate:
 {text}
 
-Translate only the current speech.
+Translate only the current live speech chunk.
+If the chunk starts or ends in the middle of a thought, translate it naturally without inventing the missing part.
 Output only the translation.
 """.strip()
 
@@ -60,10 +69,11 @@ Output only the translation.
 Source language: {source_language}
 Target language: {target_language}
 
-Current speech to translate:
+Current live speech chunk to translate:
 {text}
 
-Translate only the current speech.
+Translate only the current live speech chunk.
+If the chunk starts or ends in the middle of a thought, translate it naturally without inventing the missing part.
 Output only the translation.
 """.strip()
 
@@ -150,8 +160,9 @@ def translate_with_ollama_native(
         "stream": False,
         "think": False,
         "options": {
-            "temperature": 0.1,
-            "num_predict": 100,
+            "temperature": 0.0,
+            "top_p": 0.9,
+            "num_predict": 120,
             "num_ctx": 8192,
         },
     }

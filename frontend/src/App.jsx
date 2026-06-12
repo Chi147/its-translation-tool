@@ -32,6 +32,9 @@ export default function App() {
   const mediaProcessorRef = useRef(null);
   const finalTranscriptRef = useRef("");
   const latestTranslationRef = useRef("");
+  const latestSubtitleRef = useRef("");
+  const recentSubtitleChunksRef = useRef([]);
+  const recentTranslationTextsRef = useRef([]);
 
   const [activeView, setActiveView] = useState("live");
   const [realtimeText, setRealtimeText] = useState("");
@@ -167,27 +170,122 @@ export default function App() {
   };
 
 
+  const normalizeText = (text = "") =>
+    text
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}\s]/gu, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+
+  const hasSimilarMeaning = (newText, oldText) => {
+    const a = normalizeText(newText);
+    const b = normalizeText(oldText);
+
+    if (!a || !b) return false;
+    if (a === b) return true;
+
+    // One text is mostly contained in the other.
+    // This catches repeated chunks with small punctuation/wording changes.
+    if (a.includes(b) && b.length >= 25 && b.length / a.length >= 0.85) {
+      return true;
+    }
+
+    if (b.includes(a) && a.length >= 25 && a.length / b.length >= 0.85) {
+      return true;
+    }
+
+    const aWords = a.split(" ");
+    const bWords = b.split(" ");
+    const minWords = Math.min(aWords.length, bWords.length);
+
+    let samePrefixWords = 0;
+
+    while (
+      samePrefixWords < minWords &&
+      aWords[samePrefixWords] === bWords[samePrefixWords]
+    ) {
+      samePrefixWords += 1;
+    }
+
+    const lengthRatio =
+      Math.min(a.length, b.length) / Math.max(a.length, b.length);
+
+    if (
+      samePrefixWords >= 5 &&
+      samePrefixWords / minWords >= 0.8 &&
+      lengthRatio >= 0.75
+    ) {
+      return true;
+    }
+
+    return false;
+  };
+
+  const isDuplicateInRecent = (text, recentItems) =>
+    recentItems.some((item) => hasSimilarMeaning(text, item));
+
+  const rememberRecent = (ref, text, limit = 12) => {
+    const normalizedText = normalizeText(text);
+
+    ref.current = [
+      text,
+      ...ref.current.filter((item) => normalizeText(item) !== normalizedText),
+    ].slice(0, limit);
+  };
+
   const addTranslation = (text) => {
     const cleanText = text?.trim();
-  
+
     if (!cleanText) return;
-  
-    // Avoid repeating the same translation if backend sends duplicates
-    if (cleanText === latestTranslationRef.current) return;
-  
-    const previousTranslation = latestTranslationRef.current;
-  
-    if (previousTranslation) {
-      setTranslationHistory((prev) =>
-        [previousTranslation, ...prev].slice(0, 12)
-      );
+
+    // Full translation messages are used for Previous Translations and Debug View.
+    // They must NOT update the Latest Translation card, because that card is used
+    // for live subtitle chunks. Mixing both is what caused repeated-looking UI.
+    if (
+      latestTranslationRef.current &&
+      hasSimilarMeaning(cleanText, latestTranslationRef.current)
+    ) {
+      return;
     }
-  
+
+    if (isDuplicateInRecent(cleanText, recentTranslationTextsRef.current)) {
+      return;
+    }
+
     latestTranslationRef.current = cleanText;
-    setLatestTranslation(cleanText);
-  
-    // This is for Debug View / full copied text
+    rememberRecent(recentTranslationTextsRef, cleanText, 12);
+
+    setTranslationHistory((prev) => {
+      const filtered = prev.filter((item) => !hasSimilarMeaning(cleanText, item));
+      return [cleanText, ...filtered].slice(0, 12);
+    });
+
+    // This is for Debug View / full copied text.
     setTranslation((prev) => `${prev}${cleanText} `);
+  };
+
+  const addSubtitle = (text) => {
+    const cleanText = text?.trim();
+
+    if (!cleanText) return;
+
+    // Subtitle chunks used to bypass duplicate checking completely.
+    if (
+      latestSubtitleRef.current &&
+      hasSimilarMeaning(cleanText, latestSubtitleRef.current)
+    ) {
+      return;
+    }
+
+    if (isDuplicateInRecent(cleanText, recentSubtitleChunksRef.current)) {
+      return;
+    }
+
+    latestSubtitleRef.current = cleanText;
+    rememberRecent(recentSubtitleChunksRef, cleanText, 12);
+
+    // Keep the same UI: Latest Translation card displays live subtitle chunks.
+    setLatestTranslation(cleanText);
   };
 
   const connectToTranslationSocket = () => {
@@ -223,7 +321,14 @@ export default function App() {
           }
       
           if (message.type === "subtitle") {
-            setLatestTranslation(message.clear ? "" : message.text || "");
+            if (message.clear) {
+              // Only clear the visible subtitle.
+              // Do NOT reset duplicate memory here, because the backend sends
+              // clear messages between subtitle chunks.
+              setLatestTranslation("");
+            } else {
+              addSubtitle(message.text || "");
+            }
           }
         } catch {
           // Fallback if backend sends plain text instead of JSON
@@ -291,6 +396,9 @@ export default function App() {
   
       finalTranscriptRef.current = "";
       latestTranslationRef.current = "";
+      latestSubtitleRef.current = "";
+      recentSubtitleChunksRef.current = [];
+      recentTranslationTextsRef.current = [];
   
       setSeconds(0);
 
@@ -384,6 +492,9 @@ export default function App() {
 
     finalTranscriptRef.current = "";
     latestTranslationRef.current = "";
+    latestSubtitleRef.current = "";
+    recentSubtitleChunksRef.current = [];
+    recentTranslationTextsRef.current = [];
   };
 
   const copyText = async (text) => {
@@ -504,9 +615,7 @@ export default function App() {
 
               <button
                 className="copy-btn"
-                onClick={() =>
-                  copyText([latestTranslation, ...translationHistory].join(" "))
-                }
+                onClick={() => copyText(translation)}
                 aria-label="Copy translation"
               >
                 <CopyIcon />
