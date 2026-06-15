@@ -4,10 +4,13 @@ import torch
 import asyncio
 import json
 import threading
+import queue
 import websockets
 import argparse
 import time
 from collections import deque
+from datetime import datetime
+import itertools
 
 from transformers import AutoTokenizer, AutoModelForSeq2SeqLM
 
@@ -76,15 +79,27 @@ def resolve_runtime_provider(requested_provider: str) -> str:
 CPL_MAX = 42
 SCREEN_MAX = CPL_MAX * 2
 
-MIN_SUBTITLE_SECONDS = 1.0
-MAX_SUBTITLE_SECONDS = 3.2
-SUBTITLE_GAP_SECONDS = 0.05
+MIN_SUBTITLE_SECONDS = 0.85
+MAX_SUBTITLE_SECONDS = 2.40
+SUBTITLE_GAP_SECONDS = 0.03
 
 # IMPORTANT:
 # The subtitle queue must not decide to drop accepted text.
 # Repetition is controlled upstream by sending each completed source sentence once.
 MAX_SUBTITLE_CHUNKS_PER_TRANSLATION = None
 
+diag_job_counter = itertools.count(1)
+
+
+def now_wall() -> str:
+    return datetime.now().strftime("%H:%M:%S.%f")[:-3]
+
+
+def diag(stage: str, **data) -> None:
+    parts = [f"[DIAG {stage}]", f"t={now_wall()}"]
+    for key, value in data.items():
+        parts.append(f"{key}={value}")
+    print(" ".join(parts), flush=True)
 
 def clean_text(text: str) -> str:
     return re.sub(r"\s+", " ", text).strip()
@@ -93,12 +108,13 @@ def clean_text(text: str) -> str:
 def estimate_subtitle_duration(text: str, queue_size: int = 0) -> float:
     chars = len(text.replace("\n", " "))
 
-    if queue_size <= 2:
-        cps = 20
-    elif queue_size <= 5:
-        cps = 25
+    # Live subtitles need to drain the FIFO queue quickly enough to stay near real time.
+    if queue_size <= 1:
+        cps = 18
+    elif queue_size <= 3:
+        cps = 22
     else:
-        cps = 30
+        cps = 26
 
     duration = chars / cps
 
@@ -359,13 +375,43 @@ async def subtitle_player():
     print("[subtitle] Subtitle player started", flush=True)
 
     while True:
-        subtitle_text = await subtitle_queue.get()
+        item = await subtitle_queue.get()
+
+        if isinstance(item, dict):
+            subtitle_text = item["text"]
+            enqueued_at = item.get("enqueued_at")
+            chunk_index = item.get("chunk_index")
+            chunk_total = item.get("chunk_total")
+            original_text_chars = item.get("original_text_chars")
+        else:
+            # Backward compatibility if old string chunks are still in queue.
+            subtitle_text = item
+            enqueued_at = None
+            chunk_index = None
+            chunk_total = None
+            original_text_chars = None
 
         queue_size = subtitle_queue.qsize()
 
         duration = estimate_subtitle_duration(
             subtitle_text,
             queue_size=queue_size
+        )
+
+        display_wait = None
+
+        if enqueued_at is not None:
+            display_wait = time.monotonic() - enqueued_at
+
+        diag(
+            "subtitle_show",
+            wait=f"{display_wait:.2f}s" if display_wait is not None else "?",
+            duration=f"{duration:.2f}s",
+            queue_size=queue_size,
+            chunk=f"{chunk_index}/{chunk_total}" if chunk_index is not None else "?",
+            chars=len(subtitle_text),
+            original_text_chars=original_text_chars if original_text_chars is not None else "?",
+            text=subtitle_text.replace(chr(10), "_/_").replace(" ", "_")[:120],
         )
 
         await _broadcast_message({
@@ -396,8 +442,33 @@ async def _enqueue_subtitles(text):
     if MAX_SUBTITLE_CHUNKS_PER_TRANSLATION is not None:
         chunks = chunks[:MAX_SUBTITLE_CHUNKS_PER_TRANSLATION]
 
-    for chunk in chunks:
-        await subtitle_queue.put(chunk)
+    queue_before = subtitle_queue.qsize()
+    enqueue_time = time.monotonic()
+
+    diag(
+        "subtitle_enqueue_start",
+        chunks=len(chunks),
+        queue_before=queue_before,
+        text_chars=len(text),
+    )
+
+    for chunk_index, chunk in enumerate(chunks, start=1):
+        await subtitle_queue.put({
+            "text": chunk,
+            "enqueued_at": enqueue_time,
+            "chunk_index": chunk_index,
+            "chunk_total": len(chunks),
+            "original_text_chars": len(text),
+        })
+
+    queue_after = subtitle_queue.qsize()
+
+    diag(
+        "subtitle_enqueue_done",
+        chunks=len(chunks),
+        queue_before=queue_before,
+        queue_after=queue_after,
+    )
 
     print(
         f"[subtitle] Queued {len(chunks)} subtitle chunk(s); "
@@ -510,39 +581,20 @@ SOURCE_LANGUAGE_NAME = mode_config["source_language_name"]
 TARGET_LANGUAGE_NAME = mode_config["target_language_name"]
 ACTIVE_PROVIDER = resolve_runtime_provider(REQUESTED_PROVIDER)
 
-AI_CONTEXT_MAX_TURNS = 7
+AI_CONTEXT_MAX_TURNS = 8
 ai_context_turns = deque(maxlen=AI_CONTEXT_MAX_TURNS)
 
 
 def build_ai_context(current_source_context: str = "") -> str:
-    """
-    Context sent to Qwen/OpenAI.
+    """Return only a small rolling context to keep Qwen fast."""
+    if not ai_context_turns:
+        return ""
 
-    Important: the model should translate ONLY the source_text argument,
-    but it may use this context to resolve words like technical terms,
-    pronouns, and ASR ambiguities.
-    """
-    lines = []
+    lines = ["Context only; do not translate:"]
 
-    current_source_context = clean_text(current_source_context)
-    if current_source_context:
-        lines.extend([
-            "Current full ASR buffer for context only.",
-            "Do not translate this full buffer. Translate only the NEW SOURCE TEXT.",
-            f"{SOURCE_LABEL} CONTEXT: {current_source_context}",
-            "",
-        ])
-
-    if ai_context_turns:
-        lines.extend([
-            "Previous subtitles for context only.",
-            "Do not translate these again.",
-            "",
-        ])
-
-        for index, turn in enumerate(ai_context_turns, start=1):
-            lines.append(f"{index}. {SOURCE_LABEL}: {turn['source']}")
-            lines.append(f"   {TARGET_LABEL}: {turn['target']}")
+    for turn in ai_context_turns:
+        lines.append(f"{SOURCE_LABEL}: {turn['source']}")
+        lines.append(f"{TARGET_LABEL}: {turn['target']}")
 
     return "\n".join(lines)
 
@@ -596,7 +648,7 @@ partial_re = re.compile(
 
 
 # =========================
-# Punctuation sentence tracking with 5-second stability wait
+# Punctuation sentence tracking with real 3-second stability timer
 # =========================
 
 # Strategy:
@@ -611,7 +663,7 @@ partial_re = re.compile(
 # Commas, semicolons, colons, dashes, etc. are NOT sentence boundaries.
 # "..." is treated as unfinished speech and does NOT count as a completed sentence.
 
-PENDING_SENTENCE_STABILITY_SECONDS = 5.0
+PENDING_SENTENCE_STABILITY_SECONDS = float(get_env("SENTENCE_STABILITY_SECONDS", "3.5"))
 
 # How many source sentences from the current RealtimeSTT buffer have already
 # been translated and sent to the UI.
@@ -626,6 +678,14 @@ committed_sentence_count = 0
 #     "last_seen": monotonic time when it was last observed,
 #   }
 pending_source_sentences = []
+
+# The old implementation only checked the 3-second stability window when a new
+# STT log line arrived. This made it look like translation waited for the final
+# Sentence line. These objects let a background timer wake up independently.
+sentence_state_lock = threading.RLock()
+translation_job_queue = queue.Queue()
+latest_partial_context = ""
+
 
 
 def extract_latest_partial(line: str):
@@ -720,7 +780,7 @@ def extract_complete_source_sentences(text: str):
 
 
 def _same_sentence_text(a: str, b: str) -> bool:
-    """Whitespace-insensitive exact match. Any real ASR text change resets the 5s timer."""
+    """Whitespace-insensitive exact match. Any real ASR text change resets the stability timer."""
     return clean_text(a) == clean_text(b)
 
 
@@ -755,6 +815,14 @@ def update_pending_source_sentences(partial_text: str) -> None:
                 "stable_since": now,
                 "last_seen": now,
             })
+
+            diag(
+                "sentence_first_seen",
+                index=index + 1,
+                chars=len(sentence),
+                text=sentence[:120].replace(" ", "_"),
+            )
+
             print(
                 f"[sentence-tracker] pending sentence {index + 1} first seen; "
                 f"waiting {PENDING_SENTENCE_STABILITY_SECONDS:.1f}s: {sentence}",
@@ -771,6 +839,14 @@ def update_pending_source_sentences(partial_text: str) -> None:
             candidate["text"] = sentence
             candidate["stable_since"] = now
             candidate["last_seen"] = now
+
+            diag(
+                "sentence_changed",
+                index=index + 1,
+                chars=len(sentence),
+                text=sentence[:120].replace(" ", "_"),
+            )
+
             print(
                 f"[sentence-tracker] pending sentence {index + 1} changed; "
                 f"resetting 5s timer: {sentence}",
@@ -852,6 +928,148 @@ def reset_sentence_tracking_state(reason: str = "final Sentence boundary") -> No
     )
     committed_sentence_count = 0
     pending_source_sentences = []
+
+
+def set_latest_partial_context(partial_text: str) -> None:
+    global latest_partial_context
+
+    with sentence_state_lock:
+        latest_partial_context = clean_text(partial_text)
+
+
+def reserve_ready_stable_sentences():
+    """
+    Reserve stable pending sentences for translation.
+
+    Reservation increments committed_sentence_count immediately, before Qwen
+    runs, so the final Sentence line cannot enqueue the same sentence again.
+    """
+    global committed_sentence_count
+
+    jobs = []
+    now = time.monotonic()
+
+    with sentence_state_lock:
+        while committed_sentence_count < len(pending_source_sentences):
+            index = committed_sentence_count
+            candidate = pending_source_sentences[index]
+            sentence = clean_text(candidate.get("text", ""))
+            stable_since = float(candidate.get("stable_since", now))
+            age = now - stable_since
+
+            if not sentence:
+                break
+
+            if age < PENDING_SENTENCE_STABILITY_SECONDS:
+                break
+
+            committed_sentence_count += 1
+            job_id = next(diag_job_counter)
+            reserved_at = time.monotonic()
+
+            jobs.append({
+                "job_id": job_id,
+                "source_text": sentence,
+                "event_label": "Stable partial sentence",
+                "current_source_context": latest_partial_context,
+                "reserved_at": reserved_at,
+                "stable_age": age,
+            })
+
+            diag(
+                "sentence_reserved",
+                job=job_id,
+                stable_age=f"{age:.2f}s",
+                chars=len(sentence),
+                text=sentence[:120].replace(" ", "_"),
+            )
+
+            print(
+                f"[sentence-timer] reserved sentence {committed_sentence_count} "
+                f"after {age:.1f}s stable: {sentence}",
+                flush=True,
+            )
+
+    return jobs
+
+
+def reserve_final_unsent_sentences(final_text: str):
+    """
+    Reserve only final sentences that were not already reserved/sent by the
+    timer. The final line is not translated as one big paragraph.
+    """
+    global committed_sentence_count, pending_source_sentences, latest_partial_context
+
+    jobs = []
+    final_text = clean_text(final_text)
+    completed_sentences = extract_complete_source_sentences(final_text)
+
+    with sentence_state_lock:
+        start_index = committed_sentence_count
+
+        for sentence in completed_sentences[start_index:]:
+            sentence = clean_text(sentence)
+            if not sentence:
+                continue
+
+            committed_sentence_count += 1
+
+            job_id = next(diag_job_counter)
+            reserved_at = time.monotonic()
+
+            jobs.append({
+                "job_id": job_id,
+                "source_text": sentence,
+                "event_label": "Final unsent sentence",
+                "current_source_context": final_text,
+                "reserved_at": reserved_at,
+                "stable_age": "final",
+            })
+
+            diag(
+                "final_sentence_reserved",
+                job=job_id,
+                index=committed_sentence_count,
+                chars=len(sentence),
+                text=sentence[:120].replace(" ", "_"),
+            )
+
+            print(
+                f"[sentence-final] reserved final unsent sentence "
+                f"{committed_sentence_count}: {sentence}",
+                flush=True,
+            )
+
+        print(
+            f"[sentence-tracker] RESET from {committed_sentence_count} to 0 "
+            "after final Sentence line",
+            flush=True,
+        )
+        committed_sentence_count = 0
+        pending_source_sentences = []
+        latest_partial_context = ""
+
+    return jobs
+
+
+def stability_timer_loop():
+    """Wake up independently of STT logs and enqueue stable sentences."""
+    print(
+        f"[sentence-timer] Started. Stability window: "
+        f"{PENDING_SENTENCE_STABILITY_SECONDS:.1f}s",
+        flush=True,
+    )
+
+    while True:
+        time.sleep(0.2)
+
+        try:
+            jobs = reserve_ready_stable_sentences()
+            for job in jobs:
+                translation_job_queue.put(job)
+        except Exception as e:
+            print(f"[sentence-timer error] {e}", flush=True)
+
 
 
 # =========================
@@ -944,8 +1162,69 @@ def translate_and_emit(
     return True
 
 
+def translation_worker_loop():
+    print("[translation-worker] Started", flush=True)
+
+    while True:
+        job = translation_job_queue.get()
+
+        try:
+            source_text = job.get("source_text", "")
+            event_label = job.get("event_label", "Partial sentence")
+            current_source_context = job.get("current_source_context", "")
+
+            print(
+                f"[translation-worker] translating queued job: {source_text}",
+                flush=True,
+            )
+
+            job_id = job.get("job_id", "?")
+            reserved_at = job.get("reserved_at")
+            worker_start = time.monotonic()
+
+            queue_wait = None
+            if reserved_at:
+                queue_wait = worker_start - reserved_at
+
+            diag(
+                "translation_worker_start",
+                job=job_id,
+                queue_wait=f"{queue_wait:.2f}s" if queue_wait is not None else "?",
+                translation_queue_size=translation_job_queue.qsize(),
+                chars=len(source_text),
+            )
+
+            translate_and_emit(
+                source_text,
+                event_label=event_label,
+                current_source_context=current_source_context,
+            )
+
+            worker_end = time.monotonic()
+
+            diag(
+                "translation_worker_done",
+                job=job_id,
+                worker_total=f"{worker_end - worker_start:.2f}s",
+            )
+
+        except Exception as e:
+            print(f"[translation-worker error] {e}", flush=True)
+
+        finally:
+            translation_job_queue.task_done()
+
+
+def start_background_translation_threads():
+    threading.Thread(target=translation_worker_loop, daemon=True).start()
+    threading.Thread(target=stability_timer_loop, daemon=True).start()
+
+
+start_background_translation_threads()
+
+
 print(
-    "[translator] Ready. Translating completed sentences after 5s stability wait. "
+    "[translator] Ready. Translating completed sentences after real stability timer. "
     "Final Sentence lines flush only unsent sentences.\n",
     flush=True,
 )
@@ -972,36 +1251,18 @@ for line in sys.stdin:
             flush=True,
         )
 
-        update_pending_source_sentences(partial_text)
-        ready_sentences = get_ready_stable_partial_sentences()
+        diag(
+            "partial_received",
+            stt_time=partial_time,
+            chars=len(partial_text),
+            text=partial_text[:120].replace(" ","_")
+        )
 
-        if not ready_sentences:
-            print(
-                "[sentence-tracker] waiting for stable completed . ? ! sentence",
-                flush=True,
-            )
-            continue
-
-        for source_sentence in ready_sentences:
-            try:
-                print(
-                    f"[sentence-tracker] translating next completed sentence: "
-                    f"{source_sentence}",
-                    flush=True,
-                )
-
-                did_translate = translate_and_emit(
-                    source_sentence,
-                    event_label="Partial sentence",
-                    current_source_context=partial_text,
-                )
-
-                if did_translate:
-                    mark_completed_sentence_sent()
-
-            except Exception as e:
-                print(f"[sentence-tracker error] {e}", flush=True)
-                break
+        # Update pending sentence slots. The background timer will send a
+        # sentence once it has been unchanged for SENTENCE_STABILITY_SECONDS.
+        with sentence_state_lock:
+            latest_partial_context = partial_text
+            update_pending_source_sentences(partial_text)
 
         continue
 
@@ -1018,38 +1279,18 @@ for line in sys.stdin:
 
     print(
         f"[translator] Final {SOURCE_LABEL} Sentence received. "
-        "Flushing only unsent completed sentence(s): "
+        "Queueing only unsent completed sentence(s): "
         f"{source_text}",
         flush=True,
     )
 
-    final_unsent_sentences = get_final_unsent_sentences(source_text)
+    final_jobs = reserve_final_unsent_sentences(source_text)
 
-    if not final_unsent_sentences:
+    if not final_jobs:
         print(
-            "[sentence-tracker] Final Sentence had no unsent completed sentences.",
+            "[sentence-final] Final Sentence had no unsent completed sentences.",
             flush=True,
         )
 
-    for source_sentence in final_unsent_sentences:
-        try:
-            print(
-                f"[sentence-tracker] translating final unsent sentence: "
-                f"{source_sentence}",
-                flush=True,
-            )
-
-            did_translate = translate_and_emit(
-                source_sentence,
-                event_label="Final unsent sentence",
-                current_source_context=source_text,
-            )
-
-            if did_translate:
-                mark_completed_sentence_sent()
-
-        except Exception as e:
-            print(f"[sentence-tracker final error] {e}", flush=True)
-            break
-
-    reset_sentence_tracking_state(reason="final Sentence line")
+    for job in final_jobs:
+        translation_job_queue.put(job)

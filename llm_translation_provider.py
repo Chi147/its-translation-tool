@@ -1,6 +1,8 @@
 import json
 import os
 import urllib.request
+from datetime import datetime
+import time
 
 from openai import OpenAI
 from dotenv import load_dotenv
@@ -18,23 +20,51 @@ def get_env(name, default=None):
         return default
     return value.strip()
 
+def now_wall():
+    return datetime.now().strftime("%H:%M:%S.%f")[:-3]
+
+
+def diag(stage, **data):
+    parts = [f"[DIAG {stage}]", f"t={now_wall()}"]
+
+    for key, value in data.items():
+        parts.append(f"{key}={value}")
+
+    print(" ".join(parts), flush=True)
+
+
+def ns_to_seconds(value):
+    if value is None:
+        return "?"
+
+    try:
+        return f"{float(value) / 1_000_000_000:.2f}s"
+    except Exception:
+        return "?"
 
 def build_system_prompt(source_language="auto", target_language="auto"):
     return f"""
-You are a real-time subtitle translator.
+You are a real-time lecture subtitle translator.
 
-Translate from {source_language} to {target_language}.
-Use natural {target_language} subtitle wording.
-Important:
-- The input may be a live ASR transcript, not a polished sentence.
-- The input may be a partial chunk cut from continuous speech.
+Translate from {source_language} to natural {target_language} subtitles.
+
+You will receive live ASR text. It may contain recognition mistakes, unstable wording, repeated fragments, or incomplete speech.
+
+Your job:
+- Translate only the current source text requested by the user prompt.
+- Use any provided context only to understand topic, terminology, pronouns, and continuation.
+- Never translate the context itself.
 - Keep the meaning close to the speaker.
 - Use short, readable subtitle wording.
-- Do not summarize, explain, or add new information.
-- Do not repeat previous context.
+- Prefer natural spoken subtitle English over literal word-by-word translation.
+- Preserve technical terms, names, numbers, and units.
+- If the ASR text has an obvious mistake and the intended meaning is clear from context, silently correct it.
+- If the intended meaning is unclear, translate cautiously instead of inventing.
 - If the chunk is incomplete, translate it naturally as incomplete.
-- If a word is clearly an ASR mistake and the intended meaning is obvious from context, silently correct it.
-- If the intended meaning is not clear, keep the translation cautious instead of inventing.
+- Do not summarize.
+- Do not explain.
+- Do not add information.
+- Do not repeat previous context.
 - Skip clear speech-recognition noise.
 - Output only the translation.
 """.strip()
@@ -51,32 +81,48 @@ def build_translation_prompt(
 Source language: {source_language}
 Target language: {target_language}
 
-Previous subtitles for context only.
-Do not translate the context again.
-Use the context only to keep terminology and continuation consistent.
+CONTEXT ONLY:
+The following context may include previous subtitles and/or the current full ASR buffer.
+Use it only to understand the topic, terminology, pronouns, and sentence continuation.
+Do not translate this context.
+Do not repeat this context.
 
 {context}
 
-Current live speech chunk to translate:
+NEW SOURCE TEXT TO TRANSLATE:
 {text}
 
-Translate only the current live speech chunk.
-If the chunk starts or ends in the middle of a thought, translate it naturally without inventing the missing part.
-Output only the translation.
+TASK:
+Translate only the NEW SOURCE TEXT into natural {target_language} subtitle text.
+
+Rules:
+- Use the context to choose the most likely meaning.
+- If the new source text is part of a longer thought, translate only the given part naturally.
+- If the ASR wording is slightly wrong but the intended meaning is obvious from context, silently correct it.
+- If the meaning is uncertain, keep the translation cautious and close to the source.
+- Do not translate earlier context again.
+- Do not summarize or add missing information.
+- Output only the translation.
 """.strip()
 
     return f"""
 Source language: {source_language}
 Target language: {target_language}
 
-Current live speech chunk to translate:
+NEW SOURCE TEXT TO TRANSLATE:
 {text}
 
-Translate only the current live speech chunk.
-If the chunk starts or ends in the middle of a thought, translate it naturally without inventing the missing part.
-Output only the translation.
-""".strip()
+TASK:
+Translate only the NEW SOURCE TEXT into natural {target_language} subtitle text.
 
+Rules:
+- Keep the meaning close to the speaker.
+- Use short, readable subtitle wording.
+- If the source text is incomplete, translate it naturally as incomplete.
+- If the meaning is uncertain, stay cautious and do not invent.
+- Do not summarize or add missing information.
+- Output only the translation.
+""".strip()
 
 def make_openai_client():
     api_key = get_env("OPENAI_API_KEY")
@@ -137,34 +183,53 @@ def translate_with_ollama_native(
     ollama_base_url = get_env("OLLAMA_BASE_URL", "http://localhost:11434")
     url = f"{ollama_base_url}/api/chat"
 
+    system_prompt = build_system_prompt(
+        source_language=source_language,
+        target_language=target_language,
+    )
+
+    user_prompt = build_translation_prompt(
+        text=text,
+        source_language=source_language,
+        target_language=target_language,
+        context=context,
+    )
+
+    options = {
+        "temperature": 0.0,
+        "top_p": 0.9,
+        "num_predict": 120,
+        "num_ctx": 8192,
+    }
+
+    diag(
+        "qwen_prompt_built",
+        model=model,
+        text_chars=len(text or ""),
+        context_chars=len(context or ""),
+        system_chars=len(system_prompt),
+        user_chars=len(user_prompt),
+        total_prompt_chars=len(system_prompt) + len(user_prompt),
+        num_predict=options["num_predict"],
+        num_ctx=options["num_ctx"],
+    )
+
     payload = {
         "model": model,
         "messages": [
             {
                 "role": "system",
-                "content": build_system_prompt(
-                    source_language=source_language,
-                    target_language=target_language,
-                ),
+                "content": system_prompt,
             },
             {
                 "role": "user",
-                "content": build_translation_prompt(
-                    text=text,
-                    source_language=source_language,
-                    target_language=target_language,
-                    context=context,
-                ),
+                "content": user_prompt,
             },
         ],
         "stream": False,
         "think": False,
-        "options": {
-            "temperature": 0.0,
-            "top_p": 0.9,
-            "num_predict": 120,
-            "num_ctx": 8192,
-        },
+        "keep_alive": get_env("QWEN_KEEP_ALIVE", "30m"),
+        "options": options,
     }
 
     request = urllib.request.Request(
@@ -174,13 +239,63 @@ def translate_with_ollama_native(
         method="POST",
     )
 
+    request_start = time.monotonic()
+
+    diag(
+        "qwen_request_start",
+        model=model,
+        url=url,
+    )
+
     try:
         with urllib.request.urlopen(request, timeout=60) as response:
-            data = json.loads(response.read().decode("utf-8"))
+            raw_response = response.read().decode("utf-8")
     except Exception as e:
+        request_failed = time.monotonic()
+
+        diag(
+            "qwen_request_failed",
+            elapsed=f"{request_failed - request_start:.2f}s",
+            error=str(e).replace(" ", "_"),
+        )
+
         raise LLMTranslationError(f"Ollama translation request failed: {e}")
 
-    return data.get("message", {}).get("content", "").strip()
+    response_received = time.monotonic()
+
+    try:
+        data = json.loads(raw_response)
+    except Exception as e:
+        diag(
+            "qwen_json_failed",
+            elapsed=f"{response_received - request_start:.2f}s",
+            raw_preview=raw_response[:200].replace(" ", "_"),
+        )
+
+        raise LLMTranslationError(f"Ollama returned invalid JSON: {e}")
+
+    message = data.get("message", {})
+    output = message.get("content", "").strip()
+
+    diag(
+        "qwen_response_done",
+        elapsed=f"{response_received - request_start:.2f}s",
+        ollama_total=ns_to_seconds(data.get("total_duration")),
+        load=ns_to_seconds(data.get("load_duration")),
+        prompt_eval=ns_to_seconds(data.get("prompt_eval_duration")),
+        generation=ns_to_seconds(data.get("eval_duration")),
+        prompt_tokens=data.get("prompt_eval_count"),
+        output_tokens=data.get("eval_count"),
+        output_chars=len(output),
+    )
+
+    if not output:
+        diag(
+            "qwen_empty_output",
+            raw_preview=raw_response[:300].replace(" ", "_"),
+        )
+
+    return output
 
 
 def translate_with_llm(
