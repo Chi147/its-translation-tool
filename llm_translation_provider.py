@@ -297,7 +297,6 @@ def translate_with_ollama_native(
 
     return output
 
-
 def translate_with_llm(
     text,
     provider=None,
