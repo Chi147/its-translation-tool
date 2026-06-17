@@ -28,6 +28,9 @@ PENDING_MAX_WORDS = 8
 MIN_SEGMENT_WORDS = 4
 LOOKAHEAD_WORDS = 1
 
+TIMEOUT_CANDIDATE_AGE_SEC = 2.5
+TIMEOUT_CANDIDATE_MIN_WORDS = 8
+
 def normalize_word(word: str) -> str:
     return (
         word.lower()
@@ -186,6 +189,99 @@ def detokenize(words) -> str:
     text = text.replace(" ...", "...")
     return text.strip()
 
+def trailing_punctuation(token: str) -> str:
+    token = token.strip()
+
+    if token.endswith("..."):
+        return "..."
+
+    if token and token[-1] in ".,!?":
+        return token[-1]
+
+    return ""
+
+
+def patch_pending_punctuation_from_raw(
+    committed_words,
+    pending_start_word_index: int,
+    raw_text: str,
+) -> bool:
+    """
+    Patch punctuation into untranslated pending words if the latest raw Whisper
+    window shows that punctuation.
+
+    This does not rewrite displayed subtitles.
+    It only fixes internal Finnish pending text before Qwen sees it.
+    """
+
+    if not raw_text:
+        return False
+
+    if pending_start_word_index >= len(committed_words):
+        return False
+
+    raw_tokens = raw_text.split()
+    raw_clean = [normalize_word(token) for token in raw_tokens]
+
+    pending_words = committed_words[pending_start_word_index:]
+    pending_clean = [normalize_word(word) for word in pending_words]
+
+    changed = False
+
+    for pending_i, current_word in enumerate(pending_words):
+        absolute_i = pending_start_word_index + pending_i
+
+        # Already has punctuation.
+        if current_word.endswith((".", "!", "?", ",")):
+            continue
+
+        clean_current = pending_clean[pending_i]
+
+        if not clean_current:
+            continue
+
+        best_punct = ""
+
+        for raw_i, clean_raw in enumerate(raw_clean):
+            if clean_raw != clean_current:
+                continue
+
+            punct = trailing_punctuation(raw_tokens[raw_i])
+
+            if not punct:
+                continue
+
+            # Use neighbor context to avoid patching the wrong duplicate word.
+            score = 0
+
+            if (
+                pending_i > 0
+                and raw_i > 0
+                and pending_clean[pending_i - 1] == raw_clean[raw_i - 1]
+            ):
+                score += 1
+
+            if (
+                pending_i + 1 < len(pending_clean)
+                and raw_i + 1 < len(raw_clean)
+                and pending_clean[pending_i + 1] == raw_clean[raw_i + 1]
+            ):
+                score += 1
+
+            if score > 0:
+                best_punct = punct
+                break
+
+        if best_punct:
+            patched_word = current_word.rstrip(".,!?") + best_punct
+
+            if patched_word != current_word:
+                committed_words[absolute_i] = patched_word
+                print(f"[PUNCT_PATCH] {current_word} -> {patched_word}")
+                changed = True
+
+    return changed  
+
 def join_text(a: str, b: str) -> str:
     a = (a or "").strip()
     b = (b or "").strip()
@@ -264,43 +360,54 @@ def is_probably_unsafe_end(word: str) -> bool:
 def choose_segment_end(pending_words, pending_age: float):
     """
     Decide how many pending Finnish words are safe to send to Qwen.
-    Return an integer segment length, or None if not enough yet.
 
-    This function controls the source cursor.
-    Qwen does NOT decide consume_fi anymore.
+    Returns:
+        (segment_end, reason)
+
+        segment_end = int or None
+        reason = string explaining the decision
     """
 
     if not pending_words:
-        return None
+        return None, "empty"
 
     # 1. Hard sentence boundary.
     for i, word in enumerate(pending_words):
         if word.endswith((".", "!", "?")):
-            return i + 1
+            return i + 1, "sentence_punctuation"
 
     # 2. Comma boundary.
     for i, word in enumerate(pending_words):
         if word.endswith(",") and i + 1 >= MIN_SEGMENT_WORDS:
-            return i + 1
+            return i + 1, "comma_boundary"
 
     # 3. Conjunction boundary.
     # Cut BEFORE the conjunction.
-    # Example:
-    # "... neljä kilometreä kohti ja siellä ..."
-    # emits:
-    # "... neljä kilometreä kohti"
     boundary_words = {"ja", "mutta", "koska", "joten"}
 
     for i in range(MIN_SEGMENT_WORDS, len(pending_words)):
         clean = normalize_word(pending_words[i])
 
         if clean in boundary_words:
-            return i
+            return i, f"before_conjunction_{clean}"
 
-    # 4. NO Latency fallback.
+    # 4. Timeout candidate.
+    # This does NOT force subtitle output.
+    # It only asks Qwen: "Is this exact pending segment safe to translate now?"
+    if (
+        pending_age >= TIMEOUT_CANDIDATE_AGE_SEC
+        and len(pending_words) >= TIMEOUT_CANDIDATE_MIN_WORDS
+    ):
+        # Avoid obvious unfinished endings.
+        last_word = pending_words[-1]
 
+        if not is_probably_unsafe_end(last_word):
+            return len(pending_words), "timeout_candidate"
 
-    return None
+        return None, "hold_timeout_candidate_unsafe_end"
+
+    # 5. Hold.
+    return None, "hold_no_safe_boundary"
 
 
 def translate_exact_segment_with_qwen(segment_fi: str, history_pairs) -> str:
@@ -341,8 +448,11 @@ Return JSON only:
 Rules:
 - Translate only the Finnish segment shown above.
 - Do not add information from future words.
-- If the Finnish segment is too incomplete to translate safely, return empty string.
 - Output must be append-only safe.
+- If the Finnish segment is grammatically incomplete, return an empty string.
+- If the Finnish segment seems to require following words to make a natural English translation, return an empty string.
+- If the segment ends with an unfinished comparison, quantity, connector, or modifier, return an empty string.
+- Do not translate a partial meaning that would likely need correction later.
 """.strip()
 
     payload = {
@@ -502,10 +612,22 @@ def main():
         if new_words:
             committed_words.extend(new_words)
 
+        punct_changed = patch_pending_punctuation_from_raw(
+            committed_words,
+            pending_start_word_index,
+            raw_text,
+        )
+
+        if new_words or punct_changed:
+
             new_text = detokenize(new_words)
             full_committed = detokenize(committed_words)
 
-            print("[COMMIT]", new_text)
+            if new_text:
+                print("[COMMIT]", new_text)
+            else:
+                print("[COMMIT]")
+
             print("[FULL COMMITTED]", full_committed)
 
             pending_words = committed_words[pending_start_word_index:]
@@ -522,7 +644,13 @@ def main():
                 else 0.0
             )
 
-            segment_end = choose_segment_end(pending_words, pending_age)
+            segment_end, segment_reason = choose_segment_end(pending_words, pending_age)
+
+            print(
+                f"[SEGMENT_DECISION] reason={segment_reason} "
+                f"pending_age={pending_age:.2f}s "
+                f"pending_words={len(pending_words)}"
+            )
 
             if segment_end is not None:
                 segment_words = pending_words[:segment_end]
@@ -575,6 +703,8 @@ def main():
                     if should_finalize_subtitle_line(current_subtitle_line):
                         print("[SUBTITLE_FINAL]", current_subtitle_line)
                         current_subtitle_line = ""
+                else:
+                    print("[SEGMENT_REJECTED_BY_QWEN] empty translation")
 
         else:
             print("[COMMIT]")
