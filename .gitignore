@@ -28,3 +28,8 @@ test_audio/
 *.pth
 *.onnx
 *.bin
+
+# Local experiment backup files
+experiments/*.bak_*.py
+experiments/*.py.bak_*
+experiments/*_backup.py
