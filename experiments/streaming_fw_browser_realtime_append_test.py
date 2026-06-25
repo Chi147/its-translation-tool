@@ -42,16 +42,18 @@ SUBTITLE_MAX_CHARS = 84
 MIN_SEGMENT_WORDS = 4
 LOOKAHEAD_WORDS = 1
 
-# Realtime append mode: aim for 2-3 Finnish words per translation attempt.
-MICRO_MIN_WORDS = 2
-MICRO_MAX_WORDS = 3
-MICRO_MAX_AGE_SEC = 0.8
-STARTUP_GREETING_GUARD_SEC = 10.0
 
-TIMEOUT_CANDIDATE_AGE_SEC = 0.8
-TIMEOUT_CANDIDATE_MIN_WORDS = 3
+PHRASE_MIN_WORDS = 4
+PHRASE_MAX_WORDS = 6
+PHRASE_MAX_AGE_SEC = 1.2
+
+CATCHUP_PENDING_AGE_SEC = 8.0
+CATCHUP_PENDING_WORDS = 14
+CATCHUP_MAX_WORDS = 12
+
 RECENT_AUDIO_SEC = 0.75
 MIN_RECENT_AUDIO_RMS = 0.008
+STARTUP_GREETING_GUARD_SEC = 10.0
 
 
 def audio_rms(audio: np.ndarray) -> float:
@@ -96,25 +98,6 @@ def is_end_hallucination(text: str) -> bool:
     }
 
     return clean in end_phrases
-
-def direct_translate_short_fi(text: str) -> str:
-    """
-    Bypass Qwen for fixed short phrases.
-    This reduces latency for common greetings/acknowledgements.
-    """
-    clean = normalize_text_for_filter(text)
-
-    direct = {
-        "tervetuloa": "Welcome.",
-        "kiitos": "Thank you.",
-        "kiitos paljon": "Thank you very much.",
-        "kiitoksia": "Thank you.",
-        "hienoa olla täällä": "It's great to be here.",
-        "moi": "Hi.",
-        "moi moi": "Bye.",
-    }
-
-    return direct.get(clean, "")
 
 
 def looks_like_asr_fragment(word: str) -> bool:
@@ -708,7 +691,17 @@ def is_safe_consume_end(candidate_words, consume_end, segment_reason: str) -> bo
 
     # Realtime micro chunks intentionally allow unpunctuated endings,
     # as long as the segmenter did not end on an obvious fragment.
-    if segment_reason in {"micro_chunk", "normal_micro", "normal_micro_safe_end"}:
+    if segment_reason in {
+        "micro_chunk",
+        "normal_micro",
+        "normal_micro_safe_end",
+        "phrase_chunk",
+        "comma_boundary",
+        "sentence_punctuation",
+        "catchup_safe_word",
+        "catchup_comma",
+        "catchup_sentence",
+    }:
         return not looks_like_asr_fragment(last_word)
 
     # Safe if Qwen leaves at least LOOKAHEAD_WORDS after the consumed prefix.
@@ -803,12 +796,13 @@ def choose_segment_end(
     blocked_segment_fi: str = None,
 ):
     """
-    Realtime micro-chunk segmenter.
+    Hybrid live phrase chunker.
 
     Goal:
-    - Prefer 2-5 Finnish words.
-    - Do not wait for full sentence unless punctuation appears very early.
-    - Keep append-only English by letting Qwen reject unsafe chunks.
+    - Prefer natural phrase chunks, around 4–6 words.
+    - Flush at punctuation/comma when available.
+    - Avoid tiny 2–3 word Qwen calls unless there is punctuation.
+    - Catch up with larger chunks if pending is already old.
     """
 
     if not pending_words:
@@ -819,30 +813,27 @@ def choose_segment_end(
             return False
         return detokenize(pending_words[:end_index]) == blocked_segment_fi
 
-    # 1. Very short hard sentence, e.g. "Tervetuloa." / "Kiitos."
-    for i, word in enumerate(pending_words[:MICRO_MAX_WORDS]):
-        if word.endswith((".", "!", "?")):
-            end_index = i + 1
-            if not is_blocked(end_index):
-                return end_index, "sentence_punctuation"
+    # 0. Catch-up mode.
+    # If pending is already old, 4–6 words may still be too slow.
+    if pending_age >= CATCHUP_PENDING_AGE_SEC or len(pending_words) >= CATCHUP_PENDING_WORDS:
+        limit = min(len(pending_words), CATCHUP_MAX_WORDS)
 
-    # 2. Short comma chunk.
-    for i, word in enumerate(pending_words[:MICRO_MAX_WORDS]):
-        if word.endswith(",") and i + 1 >= MICRO_MIN_WORDS:
-            end_index = i + 1
-            if not is_blocked(end_index):
-                return end_index, "comma_boundary"
+        # Prefer sentence boundary.
+        for end_index in range(limit, PHRASE_MIN_WORDS - 1, -1):
+            word = pending_words[end_index - 1]
 
-    # 3. Realtime micro chunk by age/word count.
-    enough_age = pending_age >= MICRO_MAX_AGE_SEC
-    enough_words = len(pending_words) >= MICRO_MIN_WORDS
-    too_many_words = len(pending_words) >= MICRO_MAX_WORDS
+            if word.endswith((".", "!", "?")) and not is_blocked(end_index):
+                return end_index, "catchup_sentence"
 
-    if enough_words and (enough_age or too_many_words):
-        max_end = min(len(pending_words), MICRO_MAX_WORDS)
+        # Prefer comma boundary.
+        for end_index in range(limit, PHRASE_MIN_WORDS - 1, -1):
+            word = pending_words[end_index - 1]
 
-        # Try not to end on unsafe function words or obvious ASR fragments.
-        for end_index in range(max_end, MICRO_MIN_WORDS - 1, -1):
+            if word.endswith(",") and not is_blocked(end_index):
+                return end_index, "catchup_comma"
+
+        # Otherwise use a safe word boundary.
+        for end_index in range(limit, PHRASE_MIN_WORDS - 1, -1):
             last_word = pending_words[end_index - 1]
 
             if is_probably_unsafe_end(last_word):
@@ -854,11 +845,52 @@ def choose_segment_end(
             if is_blocked(end_index):
                 continue
 
-            return end_index, "micro_chunk"
+            return end_index, "catchup_safe_word"
 
-        return None, "hold_micro_unsafe_end"
+        return None, "hold_catchup_unsafe_end"
 
-    return None, "hold_no_micro_chunk"
+    # 1. Short sentence boundary inside first 6 words.
+    for i, word in enumerate(pending_words[:PHRASE_MAX_WORDS]):
+        if word.endswith((".", "!", "?")):
+            end_index = i + 1
+
+            # Allow very short complete sentences like "Tervetuloa."
+            if not is_blocked(end_index):
+                return end_index, "sentence_punctuation"
+
+    # 2. Comma boundary after at least 4 words.
+    for i, word in enumerate(pending_words[:PHRASE_MAX_WORDS]):
+        end_index = i + 1
+
+        if word.endswith(",") and end_index >= PHRASE_MIN_WORDS:
+            if not is_blocked(end_index):
+                return end_index, "comma_boundary"
+
+    # 3. Normal phrase chunk: 4–6 words.
+    enough_age = pending_age >= PHRASE_MAX_AGE_SEC
+    enough_words = len(pending_words) >= PHRASE_MIN_WORDS
+    too_many_words = len(pending_words) >= PHRASE_MAX_WORDS
+
+    if enough_words and (enough_age or too_many_words):
+        max_end = min(len(pending_words), PHRASE_MAX_WORDS)
+
+        for end_index in range(max_end, PHRASE_MIN_WORDS - 1, -1):
+            last_word = pending_words[end_index - 1]
+
+            if is_probably_unsafe_end(last_word):
+                continue
+
+            if looks_like_asr_fragment(last_word):
+                continue
+
+            if is_blocked(end_index):
+                continue
+
+            return end_index, "phrase_chunk"
+
+        return None, "hold_phrase_unsafe_end"
+
+    return None, "hold_no_phrase_chunk"
 
 
 def translate_exact_segment_with_qwen(
@@ -907,8 +939,16 @@ Return JSON only:
 
 Rules:
 - Translate using the previous context and current English line.
-- Output only new English words. Do not repeat the current English line.
+- Output only new English words. Do not repeat the current English line. 
 - consume_fi must be copied from the START of New Finnish words.
+- Prefer natural spoken English over literal word-by-word translation.
+- Treat the Finnish input as live ASR, not a clean transcript.
+- If the ASR contains repeated variants, false starts, or immediate self-corrections, translate the intended meaning once.
+- Do not translate every repeated ASR alternative literally.
+- If the speaker appears to restart a phrase, prefer the later clearer version.
+- If a word looks like a proper name, keep it as a name instead of translating it into a country or meaning.
+- For titles and roles, use natural English word order when clear, but do not invent missing names.
+- You may add small punctuation such as commas when needed for readable English.
 - If these Finnish words are unsafe without more context, return reject.
 - It is okay to output short natural fragments.
 - Never start translation with "...".
@@ -1114,28 +1154,6 @@ def choose_catchup_segment(
 
     return "", reason + "_hold"
 
-def maybe_submit_translation(pending_words: list[str]) -> None:
-    if translation_busy:
-        print("[NO_SUBMIT] qwen_busy")
-        return
-
-    if not pending_words:
-        print("[NO_SUBMIT] no_pending_words")
-        return
-
-    segment_end, reason = choose_segment_end(
-        pending_words,
-        pending_age=MICRO_MAX_AGE_SEC,
-    )
-
-    if segment_end is None:
-        print("[NO_SEGMENT]", reason, "pending_words=", len(pending_words))
-        return
-
-    segment_fi = detokenize(pending_words[:segment_end])
-
-    print("[SUBMIT]", reason, "words=", segment_end, "segment=", segment_fi)
-
 def is_translation_busy() -> bool:
     with translation_busy_lock:
         return translation_busy
@@ -1187,20 +1205,12 @@ def realtime_translation_worker_loop():
         qwen_start = time.perf_counter()
 
         segment_fi = request["segment_fi"]
-        direct_translation = direct_translate_short_fi(segment_fi)
 
-        if direct_translation:
-            qwen_result = {
-                "consume_fi": segment_fi,
-                "translation": direct_translation,
-                "mode": "complete_chunk",
-            }
-        else:
-            qwen_result = translate_exact_segment_with_qwen(
-                segment_fi,
-                request["history_pairs"],
-                request["current_subtitle_line"],
-            )
+        qwen_result = translate_exact_segment_with_qwen(
+            segment_fi,
+            request["history_pairs"],
+            request["current_subtitle_line"],
+        )
 
         qwen_wall_time = time.perf_counter() - qwen_start
 
@@ -1260,6 +1270,97 @@ def live_processing_loop(model):
         "last_norm": "",
         "confirm_count": 0,
     }
+
+    def try_submit_next_segment(current_audio_time: float, trigger: str) -> bool:
+        """
+        Try to submit the next untranslated Finnish segment to Qwen.
+
+        Important:
+        - Keeps the current one-Qwen anti-repetition design.
+        - Does not queue unstable segments while Qwen is busy.
+        - Can be called after ASR commits, after Qwen finishes, or during silence.
+        """
+        nonlocal pending_open_time
+
+        if is_translation_busy():
+            print(f"[NO_SUBMIT] qwen_busy trigger={trigger}")
+            return False
+
+        pending_words = committed_words[pending_start_word_index:]
+
+        if not pending_words:
+            pending_open_time = None
+            return False
+
+        effective_audio_time = current_audio_time
+
+        if effective_audio_time <= 0:
+            effective_audio_time = last_audio_time_seen
+
+        if pending_open_time is None:
+            pending_open_time = effective_audio_time
+
+        pending_age = max(0.0, effective_audio_time - pending_open_time)
+
+        segment_end, segment_reason = choose_segment_end(
+            pending_words,
+            pending_age,
+            last_rejected_segment_fi,
+        )
+
+        print(
+            f"[SEGMENT_DECISION] trigger={trigger} "
+            f"reason={segment_reason} "
+            f"pending_age={pending_age:.2f}s "
+            f"pending_words={len(pending_words)}"
+        )
+
+        if segment_end is None:
+            print("[NO_SEGMENT]", segment_reason)
+            return False
+
+        segment_words = pending_words[:segment_end]
+        segment_fi = detokenize(segment_words)
+
+        print("[SEGMENT_FI]", segment_fi)
+
+        if (
+            segment_fi == last_rejected_segment_fi
+            and segment_reason != "sentence_punctuation"
+        ):
+            print("[SEGMENT_SKIP_PREVIOUSLY_REJECTED]", segment_fi)
+            return False
+
+        segment_wait_audio = max(0.0, effective_audio_time - pending_open_time)
+
+        print(f"[SEGMENT_WAIT_AUDIO] {segment_wait_audio:.2f}s")
+
+        request_id = next_translation_request_id()
+
+        request = {
+            "id": request_id,
+            "segment_fi": segment_fi,
+            "segment_reason": segment_reason,
+            "segment_wait_audio": segment_wait_audio,
+            "created_audio_time": effective_audio_time,
+            "pending_start_index": pending_start_word_index,
+            "history_pairs": list(translation_history),
+            "current_subtitle_line": current_subtitle_line,
+        }
+
+        submitted = submit_translation_request(request)
+
+        if submitted:
+            print(
+                f"[ASYNC_QWEN_SUBMIT] id={request_id} "
+                f"trigger={trigger} "
+                f"reason={segment_reason} "
+                f"segment={segment_fi}"
+            )
+            return True
+
+        print("[ASYNC_QWEN_BUSY_SKIP]", segment_fi)
+        return False
 
     def apply_translation_result(result: dict):
         nonlocal pending_start_word_index
@@ -1343,11 +1444,6 @@ def live_processing_loop(model):
 
             print("[PENDING_FI_AFTER_SEGMENT]", pending_fi_after)
 
-            if pending_fi_after:
-                pending_open_time = last_audio_time_seen
-            else:
-                pending_open_time = None
-
             if (
                 translation_mode == "complete_chunk"
                 and should_finalize_subtitle_line(current_subtitle_line)
@@ -1355,11 +1451,32 @@ def live_processing_loop(model):
                 print("[SUBTITLE_FINAL]", current_subtitle_line)
                 current_subtitle_line = ""
 
+            if pending_fi_after:
+                # Do NOT reset pending_open_time here if it already exists.
+                # The remaining pending words may already be old.
+                if pending_open_time is None:
+                    pending_open_time = last_audio_time_seen
+
+                # Key fix:
+                # Qwen finishing should immediately feed the next ready segment.
+                try_submit_next_segment(
+                    last_audio_time_seen,
+                    trigger="after_qwen_result",
+                )
+            else:
+                pending_open_time = None
+
             return
 
-        # If the result no longer matches the current pending text, it is stale.
         if consume_end is None and consume_fi:
             print("[ASYNC_QWEN_STALE_RESULT_DISCARDED]", consume_fi)
+
+            # The ASR changed while Qwen was translating.
+            # That is okay. Try again from the newest pending text.
+            try_submit_next_segment(
+                last_audio_time_seen,
+                trigger="after_stale_qwen_result",
+            )
             return
 
         print("[SEGMENT_REJECTED_BY_QWEN] empty translation")
@@ -1388,6 +1505,13 @@ def live_processing_loop(model):
                     pending_open_time = last_audio_time_seen
                 else:
                     pending_open_time = None
+        # Qwen rejected this chunk.
+        # Since last_rejected_segment_fi is now set, choose_segment_end()
+        # can avoid submitting the exact same segment again.
+        try_submit_next_segment(
+            last_audio_time_seen,
+            trigger="after_qwen_reject",
+        )
 
     print("\n[start LIVE browser microphone streaming test]")
     print("Open the browser UI and speak Finnish. Press Ctrl+C to stop.\n")
@@ -1403,6 +1527,17 @@ def live_processing_loop(model):
                 break
 
             apply_translation_result(result)
+        
+        # If Qwen is free and untranslated committed words already exist,
+        # keep draining them even if the speaker is silent or ASR has no new commit.
+        if (
+            pending_start_word_index < len(committed_words)
+            and not is_translation_busy()
+        ):
+            try_submit_next_segment(
+                last_audio_time_seen,
+                trigger="idle_drain",
+            )
 
         with audio_lock:
             if not audio_chunks:
@@ -1557,71 +1692,10 @@ def live_processing_loop(model):
 
             print("[PENDING_FI]", pending_fi)
 
-            pending_age = (
-                current_audio_time - pending_open_time
-                if pending_open_time is not None
-                else 0.0
+            try_submit_next_segment(
+                current_audio_time,
+                trigger="asr_commit",
             )
-
-            segment_end, segment_reason = choose_segment_end(
-                pending_words,
-                pending_age,
-                last_rejected_segment_fi,
-            )
-
-            print(
-                f"[SEGMENT_DECISION] reason={segment_reason} "
-                f"pending_age={pending_age:.2f}s "
-                f"pending_words={len(pending_words)}"
-            )
-
-            if segment_end is None:
-                print("[NO_SEGMENT]", segment_reason)
-                continue
-
-            segment_words = pending_words[:segment_end]
-            segment_fi = detokenize(segment_words)
-
-            print("[SEGMENT_FI]", segment_fi)
-
-            if (
-                segment_fi == last_rejected_segment_fi
-                and segment_reason != "sentence_punctuation"
-            ):
-                print("[SEGMENT_SKIP_PREVIOUSLY_REJECTED]", segment_fi)
-                continue
-
-            segment_wait_audio = (
-                current_audio_time - pending_open_time
-                if pending_open_time is not None
-                else 0.0
-            )
-
-            print(f"[SEGMENT_WAIT_AUDIO] {segment_wait_audio:.2f}s")
-
-            request_id = next_translation_request_id()
-
-            request = {
-                "id": request_id,
-                "segment_fi": segment_fi,
-                "segment_reason": segment_reason,
-                "segment_wait_audio": segment_wait_audio,
-                "created_audio_time": current_audio_time,
-                "pending_start_index": pending_start_word_index,
-                "history_pairs": list(translation_history),
-                "current_subtitle_line": current_subtitle_line,
-            }
-
-            submitted = submit_translation_request(request)
-
-            if submitted:
-                print(
-                    f"[ASYNC_QWEN_SUBMIT] id={request_id} "
-                    f"reason={segment_reason} "
-                    f"segment={segment_fi}"
-                )
-            else:
-                print("[ASYNC_QWEN_BUSY_SKIP]", segment_fi)
 
         else:
             print("[COMMIT]")
