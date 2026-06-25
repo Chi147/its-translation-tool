@@ -1,0 +1,245 @@
+prompt = """
+You are a real-time subtitle translator.
+
+Translate from {source_language} to {target_language}.
+Use natural {target_language} subtitle wording.
+Keep the translation as close as possible to the speaker's original wording while remaining understandable.
+Do not summarize, explain, or add information.
+Skip clear speech-recognition noise.
+If speech is unclear but possibly meaningful, write [inaudible].
+Output only the translation.
+"""
+
+command:
+return (
+    "PYTHONUNBUFFERED=1 "
+    f"{python_path} -m RealtimeSTT_server.stt_server "
+    f"--language {shlex.quote(config['stt_language'])} "
+    "--model large-v2 "
+    "--rt-model large-v2 "
+    "--control_port 6006 "
+    "--data_port 8888 "
+    "--input-device-index 1 "
+    "--device cuda "
+    "--gpu_device_index 0 "
+    "--batch_size 16 "
+    "--realtime_batch_size 16 "
+    "--init_realtime_after_seconds 0.2 "
+    "--realtime_processing_pause 0.02 "
+    "--silero_sensitivity 0.05 "
+    "--webrtc_sensitivity 3 "
+    "--min_length_of_recording 0.75 "
+    "--min_gap_between_recordings 0 "
+    "--early_transcription_on_silence 0.15 "
+    "--end_of_sentence_detection_pause 0.35 "
+    "--unknown_sentence_detection_pause 0.50 "
+    "--mid_sentence_detection_pause 1.20 "
+    "--silero_deactivity_detection "
+    "--faster_whisper_vad_filter "
+    "2>&1 | "
+    f"{translator_command}"
+)
+
+
+[translator websocket] UI client connected
+Data client connected
+[07:37:44.756] Laitetaan kommentteja.&&& stt_server on_turn_detection_start
+[07:37:44.858] Sitten laitetaan kamera.&&& stt_server on_turn_detection_stop
+[07:37:45.274] Sentence: Sitten laitetaan kamerat ylös.
+[translator] FI Sentence detected: Sitten laitetaan kamerat ylös.
+EN Sentence: Then we'll set up the cameras.
+
+
+[07:37:46.405] Tekniikoilla tutkimaille.&&& stt_server on_turn_detection_start
+[07:37:46.586] Tekniikoilla tutkimailija.&&& stt_server on_turn_detection_stop
+[07:37:47.006] Sentence: Tekniikoilla tutkimaan elikkä mitään.
+[translator] FI Sentence detected: Tekniikoilla tutkimaan elikkä mitään.
+[subtitle] Queued 1 subtitle chunk(s)
+[subtitle] Showing for 1.50s: Then we'll set up the cameras.
+EN Sentence: To investigate with techniques, or anything like that.
+
+
+[07:37:48.350] Niitä komeeroi sitä.&&& stt_server on_turn_detection_start
+[07:37:48.508] Niitä komeeroista tällä hetkellä.&&& stt_server on_turn_detection_stop
+[07:37:49.552] Mitä kameroista täytyy ymmärtää kuvia?&&& stt_server on_turn_detection_start
+[07:37:49.802] Mitä kameroista täytyy ymmärtää kun?&&& stt_server on_turn_detection_stop
+[07:37:50.076] Sentence: Mitä kameroista täytyy ymmärtää kun?
+[translator] FI Sentence detected: Mitä kameroista täytyy ymmärtää kun?
+[subtitle] Queued 1 subtitle chunk(s)
+[subtitle] Showing for 2.70s: To investigate with techniques, / or anything like that.
+EN Sentence: What do you need to understand about cameras when?
+
+
+[07:37:50.876] Yleisöön.&&& stt_server on_turn_detection_start
+[07:37:51.025] Ymmärryksiä.&&& stt_server on_turn_detection_stop
+[07:37:51.402] Suunnittelemaan ja toteutumaan.&&& stt_server on_turn_detection_start
+[07:37:51.557] Suunnitteineen toteuttaa.&&& stt_server on_turn_detection_stop
+[07:37:52.258] Suunnittelee toteuttaa koneen näkökulmasta.&&& stt_server on_turn_detection_start
+&&& stt_server on_turn_detection_stop
+[07:37:52.465] Suunnittelee ja toteuttaa koneen näköjärjestelmä.&&& stt_server on_turn_detection_start
+[07:37:52.688] Suunnittelee toteuttaa koneen näköjärjestelmä.&&& stt_server on_turn_detection_stop
+[07:37:53.147] Sentence: Suunnittelee ja toteuttaa koneennäköjärjestelmä.
+[translator] FI Sentence detected: Suunnittelee ja toteuttaa koneennäköjärjestelmä.
+[subtitle] Queued 1 subtitle chunk(s)
+EN Sentence: Designs and implements a computer vision system.
+
+
+[subtitle] Queued 1 subtitle chunk(s)
+[subtitle] Showing for 2.50s: What do you need to / understand about cameras when?
+[subtitle] Showing for 2.40s: Designs and implements a / computer vision system.
+[07:37:59.862] Kun ääntä liikkeelle miettii.&&& stt_server on_turn_detection_start
+[07:38:00.034] Kun lähetä liikkeelle miettimään.&&& stt_server on_turn_detection_stop
+[07:38:02.113] Kun lähdetään liikkeelle miettimään näitä kameroita, niin mä ajattelin, että on[07:38:02.348] Kun lähetän liikkeelle miettimään näitä kameroita, niin ajattelin, että on hyvä[07:38:02.625] Kun lähetän liikkeelle miettimään näitä kameroita, niin ajattelin, että on hyvä[07:38:02.916] Kun lähetän liikkeelle miettimään näitä kameroita, niin ajattelin, että on hyvä[07:38:03.189] Kun lähetän liikkeelle miettimään näitä kameroita, niin ajattelin, että on hyvä aloittaa siitä, että...&&& stt_server on_turn_detection_start
+&&& stt_server on_turn_detection_stop
+&&& stt_server on_turn_detection_start
+[07:38:03.457] Kun lähetän liikkeelle miettimään näitä kameroita, niin ajattelin, että on hyvä aloittaa siitä, että...&&& stt_server on_turn_detection_stop
+[07:38:03.818] Sentence: Kun lähetän liikkeelle miettimään näitä kameroita, niin ajattelin, että on hyvä aloittaa siitä, että...
+[translator] FI Sentence detected: Kun lähetän liikkeelle miettimään näitä kameroita, niin ajattelin, että on hyvä aloittaa siitä, että...
+EN Sentence: When I start thinking about these cameras, I thought it would be good to begin by...
+
+
+[07:38:04.449] Nyt kameruudet.&&& stt_server on_turn_detection_start
+[07:38:04.699] Näitä kameroiden tekijöitä.&&& stt_server on_turn_detection_stop
+[subtitle] Queued 1 subtitle chunk(s)
+[subtitle] Showing for 3.00s: When I start thinking about these cameras, / I thought it would be good to begin by...
+[07:38:06.789] Näitä kameroiden tekniikkaa ymmärtääkseni, että ymmärtää vähän...&&& stt_server on_turn_detection_start
+[07:38:07.044] Näitä kameroiden tekniikkaa ymmärtääkseni, että ymmärtää vähän jotain.&&& stt_server on_turn_detection_stop
+&&& stt_server on_turn_detection_start
+[07:38:07.603] Näitä kameroiden tekniikkaa ymmärtääkseni, että täytyy ymmärtää vähän jotain kuvaa.&&& stt_server on_turn_detection_stop
+&&& stt_server on_turn_detection_start
+[07:38:07.936] Näitä kameroiden tekniikkaa ymmärtääkseni täytyy ymmärtää vähän jotain kuvasta.&&& stt_server on_turn_detection_stop
+[07:38:08.745] Näitä kameroiden tekniikkaa ymmärtääkseni, että täytyy ymmärtää vähän jotain ku[07:38:09.684] Näitä kameroiden tekniikkaa ymmärtääkseni täytyy ymmärtää vähän jotain kuvasta.[07:38:10.002] Näitä kameroiden tekniikkaa ymmärtääkseni täytyy ymmärtää vähän jotain kuvasta.[07:38:10.381] Näitä kameroiden tekniikkaa ymmärtääkseni täytyy ymmärtää vähän jotain kuvasta.[07:38:10.706] Näitä kameroiden tekniikkaa ymmärtääkseni, että täytyy ymmärtää vähän jotain ku[07:38:11.127] Näitä kameroiden tekniikkaa ymmärtääkseni täytyy ymmärtää vähän jotain kuvasta.[07:38:11.533] Näitä kameroiden tekniikkaa ymmärtääkseni, että täytyy ymmärtää vähän jotain ku[07:38:11.937] Näitä kameroiden tekniikkaa ymmärtääkseni täytyy ymmärtää vähän jotain kuvasta. Periaatteessa asia on hyvin yksinkertainen, me kaikki tunnetaan kuvat hyvin.&&& stt_server on_turn_detection_start
+&&& stt_server on_turn_detection_stop
+[07:38:12.352] Näitä kameroiden tekniikkaa ymmärtääkseni täytyy ymmärtää vähän jotain kuvasta. Periaatteessa asia on hyvin yksinkertainen. Me kaikki tunnetaan kuvat hyvin kameralla.&&& stt_server on_turn_detection_start
+&&& stt_server on_turn_detection_stop
+[07:38:12.795] Näitä kameroiden tekniikkaa on ymmärtääkseni, että täytyy ymmärtää vähän jotain kuvasta. Periaatteessa asia on hyvin yksinkertainen, me kaikki tunnetaan kuvat hyvin, kamerat[07:38:13.212] Näitä kameroiden tekniikkaa on ymmärtääkseni, että täytyy ymmärtää vähän jotain kuvasta. Periaatteessa asia on hyvin yksinkertainen, me kaikki tunnetaan kuvat hyvin, kamerat[07:38:13.704] Näitä kameroiden tekniikkaa on ymmärtääkseni, että täytyy ymmärtää vähän jotain kuvasta. Periaatteessa asia on hyvin yksinkertainen, me kaikki tunnetaan kuvat hyvin, kamerat on me nykyään tosi tuttuja.&&& stt_server on_turn_detection_start
+[07:38:14.231] Näitä kameroiden tekniikkaa on ymmärtääkseni, että täytyy ymmärtää vähän jotain kuvasta. Periaatteessa asia on hyvin yksinkertainen, me kaikki tunnetaan kuvat hyvin, kamerat on meille nykyään tosi tuttuja, koska kaikki on&&& stt_server on_turn_detection_stop
+&&& stt_server on_turn_detection_start
+&&& stt_server on_turn_detection_stop
+[07:38:14.752] Näitä kameroiden tekniikkaa on ymmärtääkseni, että täytyy ymmärtää vähän jotain kuvasta. Periaatteessa asia on hyvin yksinkertainen, me kaikki tunnetaan kuvat hyvin, kamerat[07:38:15.265] Näitä kameroiden tekniikkaa on ymmärtääkseni, että täytyy ymmärtää vähän jotain kuvasta. Periaatteessa asia on hyvin yksinkertainen, me kaikki tunnetaan kuvat hyvin, kamerat on me nykyään tosi tuttuja, koska kaikki jatkuvasti ottaa niitä.&&& stt_server on_turn_detection_start
+&&& stt_server on_turn_detection_stop
+[07:38:15.787] Näitä kameroiden tekniikkaa on ymmärtääkseni, että täytyy ymmärtää vähän jotain kuvasta. Periaatteessa asia on hyvin yksinkertainen, me kaikki tunnetaan kuvat hyvin, kamerat on me nykyään tosi tuttuja, koska kaikki jatkuvasti ottaa kännykölmää.&&& stt_server on_turn_detection_start
+[07:38:16.411] Näitä kameroiden tekniikkaa on ymmärtääkseni, että täytyy ymmärtää vähän jotain kuvasta. Periaatteessa asia on hyvin yksinkertainen, me kaikki tunnetaan kuvat hyvin, kamerat on me nykyään tosi tuttuja, koska kaikki jatkuvasti ottaa kännykällä kuvia niille.&&& stt_server on_turn_detection_stop
+&&& stt_server on_turn_detection_start
+&&& stt_server on_turn_detection_stop
+&&& stt_server on_turn_detection_start
+&&& stt_server on_turn_detection_stop
+&&& stt_server on_turn_detection_start
+&&& stt_server on_turn_detection_stop
+[07:38:17.381] Näitä kameroiden tekniikkaa on ymmärtääkseni, että täytyy ymmärtää vähän jotain kuvasta. Periaatteessa asia on hyvin yksinkertainen, me kaikki tunnetaan kuvat hyvin, kamerat on me nykyään tosi tuttuja, koska kaikki jatkuvasti ottaa kännyköl kuvia niin edes nyt.&&& stt_server on_turn_detection_start
+&&& stt_server on_turn_detection_stop
+[07:38:18.356] Näitä kameroiden tekniikkaa on ymmärtääkseni, että täytyy ymmärtää vähän jotain kuvasta. Periaatteessa asia on hyvin yksinkertainen, me kaikki tunnetaan kuvat hyvin, kamerat[07:38:18.999] Näitä kameroiden tekniikkaa on ymmärtääkseni, että täytyy ymmärtää vähän jotain kuvasta. Periaatteessa asia on hyvin yksinkertainen, me kaikki tunnetaan kuvat hyvin, kamerat on me nykyään tosi tuttuja, koska kaikki jatkuvasti ottaa kännykällä kuvia niin edes. Mutta kun me tehdään kodin näköjälkeä&&& stt_server on_turn_detection_start
+&&& stt_server on_turn_detection_stop
+[07:38:20.218] Sentence: Näitä kameroiden tekniikkaa on ymmärtääkseni, että täytyy ymmärtää vähän jotain kuvasta. Periaatteessa asia on hyvin yksinkertainen. Me kaikki tunnetaan kuvat hyvin. Kamerat on meille nykyään tosi tuttuja, koska kaikki jatkuvasti ottaa kännykällä kuvia. Mutta kun me tehdään kodinäköjärjestelmää,
+[translator] FI Sentence detected: Näitä kameroiden tekniikkaa on ymmärtääkseni, että täytyy ymmärtää vähän jotain kuvasta. Periaatteessa asia on hyvin yksinkertainen. Me kaikki tunnetaan kuvat hyvin. Kamerat on meille nykyään tosi tuttuja, koska kaikki jatkuvasti ottaa kännykällä kuvia. Mutta kun me tehdään kodinäköjärjestelmää,
+EN Sentence: To understand these camera technologies, I believe you need to have some understanding of images. In principle, the matter is very simple. We all know images well. Cameras are very familiar to us nowadays because everyone constantly takes pictures with their phones. But when we build a computer vision system,
+
+
+[07:38:20.923] Niin kuulemme, että...&&& stt_server on_turn_detection_start
+[07:38:21.147] Niin kuulemme muista.&&& stt_server on_turn_detection_stop
+[07:38:21.627] Sentence: Niin kuulemme tosiaan.
+[translator] FI Sentence detected: Niin kuulemme tosiaan.
+[subtitle] Queued 7 subtitle chunk(s)
+[subtitle] Showing for 1.33s: To understand these camera technologies,
+EN Sentence: So, as we hear.
+
+
+[07:38:22.486] Että.&&& stt_server on_turn_detection_start
+[07:38:22.650] Että.&&& stt_server on_turn_detection_stop
+&&& stt_server on_turn_detection_start
+[07:38:22.947] Kiitos.&&& stt_server on_turn_detection_stop
+&&& stt_server on_turn_detection_start
+[07:38:23.040] Kiitos. Kiitos.&&& stt_server on_turn_detection_stop
+[07:38:23.435] Että kuka on...&&& stt_server on_turn_detection_start
+&&& stt_server on_turn_detection_stop
+[07:38:23.970] Että kuva on aivan.&&& stt_server on_turn_detection_start
+[subtitle] Queued 1 subtitle chunk(s)
+[subtitle] Showing for 1.87s: I believe you need to have / some understanding of images.
+[07:38:24.180] Että kuva on aina.&&& stt_server on_turn_detection_stop
+[07:38:24.617] Sentence: Että kuva on aina.
+[translator] FI Sentence detected: Että kuva on aina.
+EN Sentence: So an image is always...
+
+
+[07:38:25.566] Pakko oikeastaan.&&& stt_server on_turn_detection_start
+[subtitle] Queued 1 subtitle chunk(s)
+[07:38:25.750] Pakko oikeastaan.&&& stt_server on_turn_detection_stop
+[subtitle] Showing for 1.33s: In principle, the matter is very simple.
+[07:38:26.335] Oikeastaan.&&& stt_server on_turn_detection_start
+[07:38:26.453] Oikeastaan numerinä.&&& stt_server on_turn_detection_stop
+&&& stt_server on_turn_detection_start
+&&& stt_server on_turn_detection_stop
+[07:38:26.896] Tapahtui oikeastaan numerinä.&&& stt_server on_turn_detection_start
+[07:38:27.058] Oikeastaan nimenominaa.&&& stt_server on_turn_detection_stop
+[07:38:27.557] Oikeastaan nimenominaa.&&& stt_server on_turn_detection_start
+[subtitle] Showing for 1.00s: We all know images well.
+&&& stt_server on_turn_detection_stop
+[07:38:27.901] Oikeastaan numerinen.&&& stt_server on_turn_detection_start
+&&& stt_server on_turn_detection_stop
+[07:38:28.232] Oikeastaan numeellinen...&&& stt_server on_turn_detection_start
+&&& stt_server on_turn_detection_stop
+[subtitle] Showing for 1.60s: Cameras are very familiar to us nowadays
+[07:38:29.482] Oikeastaan numeroinen esitys jostain fyysistä.&&& stt_server on_turn_detection_start
+&&& stt_server on_turn_detection_stop
+[07:38:29.892] Oikeastaan numeroinen esitys jostain fyysisestä...&&& stt_server on_turn_detection_start
+&&& stt_server on_turn_detection_stop
+[07:38:30.105] Oikeastaan numeroinen esitys jostain fyysisestä kappaleesta.&&& stt_server on_turn_detection_start
+&&& stt_server on_turn_detection_stop
+[subtitle] Showing for 2.44s: because everyone constantly / takes pictures with their phones.
+[07:38:30.504] Oikeastaan numeroinen esitys jostain fyysisistä kappaleista.&&& stt_server on_turn_detection_start
+[07:38:30.705] Oikeastaan numeroinen esitys jostain fyysisistä kappaleista.&&& stt_server on_turn_detection_stop
+[07:38:32.136] Oikeastaan numeroinen esitys jostain fyysisistä kappaleista, joka näkyy siinä kappaleessa.&&& stt_server on_turn_detection_start
+[subtitle] Showing for 2.15s: But when we build a / computer vision system,
+[07:38:32.440] Oikeastaan numeroinen esitys jostain fyysisistä kappaleista, joka näkyy siinä kamerassa.&&& stt_server on_turn_detection_stop
+[07:38:32.871] Sentence: Oikeastaan numeroinen esitys jostain fyysisistä kappaleista, joka näkyy siinä kameralla.
+[translator] FI Sentence detected: Oikeastaan numeroinen esitys jostain fyysisistä kappaleista, joka näkyy siinä kameralla.
+EN Sentence: Actually, it's a numerical representation of some physical objects that are visible on the camera.
+
+
+[07:38:33.859] Kiitos.&&& stt_server on_turn_detection_start
+[subtitle] Queued 2 subtitle chunk(s)
+[07:38:33.991] Kiitos.&&& stt_server on_turn_detection_stop
+[07:38:34.445] Sentence: Kiitos.
+[translator] FI Sentence detected: Kiitos.
+[subtitle] Showing for 1.00s: So, as we hear.
+EN Sentence: Thank you.
+
+
+[subtitle] Queued 1 subtitle chunk(s)
+[subtitle] Showing for 1.00s: So an image is always...
+[07:38:36.380] Eli ensimmäkkiksi tässä yhdessä sovelluksessa.&&& stt_server on_turn_detection_start
+[07:38:36.588] Eli ensimmäiseksi tässä yhdessä sovelluksessa.&&& stt_server on_turn_detection_stop
+[07:38:37.079] Sentence: Eli esimerkiksi tässä yhdessä sovelluksessa...
+[translator] FI Sentence detected: Eli esimerkiksi tässä yhdessä sovelluksessa...
+[subtitle] Showing for 3.00s: Actually, it's a numerical / representation of some physical objects
+EN Sentence: So, for example, in one application here...
+
+
+[subtitle] Queued 1 subtitle chunk(s)
+[07:38:38.685] Missä tehtiin näitä.&&& stt_server on_turn_detection_start
+[07:38:38.838] Missä me tehtiin näitä.&&& stt_server on_turn_detection_stop
+[07:38:39.258] Sentence: Missä me tehtiin näitä.
+[translator] FI Sentence detected: Missä me tehtiin näitä.
+[subtitle] Showing for 1.55s: that are visible on the camera.
+EN Sentence: Where we did these.
+
+
+[subtitle] Queued 1 subtitle chunk(s)
+[subtitle] Showing for 1.00s: Thank you.
+[07:38:41.653] Tai tunnistettiin näitä.&&& stt_server on_turn_detection_start
+[07:38:41.850] Tunnistettiin näitä.&&& stt_server on_turn_detection_stop
+[07:38:42.347] Sentence: Tai tunnistettiin näitä.
+[translator] FI Sentence detected: Tai tunnistettiin näitä.
+[subtitle] Showing for 2.15s: So, for example, in / one application here...
+EN Sentence: Or recognized these.
+
+
+[subtitle] Queued 1 subtitle chunk(s)
+[subtitle] Showing for 1.00s: Where we did these.
+[07:38:45.499] &&& stt_server on_turn_detection_start
+&&& stt_server on_turn_detection_stop
+[07:38:46.016] Sentence:
+
+[subtitle] Showing for 1.00s: Or recognized these.
+Data client disconnected: received 1005 (no status received [internal]); then sent 1005 (no status received [internal])[translator websocket] UI client disconnected
+

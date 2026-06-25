@@ -1,0 +1,570 @@
+Prompt = """
+You are a real-time subtitle translator.
+
+Translate from {source_language} to {target_language}.
+Use natural {target_language} subtitle wording.
+Keep the translation as close as possible to the speaker's original wording while remaining understandable.
+Do not summarize, explain, or add information.
+Skip clear speech-recognition noise.
+If speech is unclear but possibly meaningful, write [inaudible].
+Output only the translation.
+"""
+
+temp = 0.1
+
+Data client connected
+[07:02:25.622] Seuraavaksi kameratekniikoissa.&&& stt_server on_turn_detection_start
+[07:02:25.764] Seuraavaksi kameratekniikoissa.&&& stt_server on_turn_detection_stop
+[07:02:27.625] Seuraavaksi kameratekniikoissa lähdetään sitten katsomaan sitä, mitä tehdään.&&& stt_server on_turn_detection_start
+[07:02:27.835] Seuraavaksi kameratekniikoissa lähdetään katsomaan sitä, miten&&& stt_server on_turn_detection_stop
+&&& stt_server on_turn_detection_start
+[07:02:28.582] Seuraavaksi kameratekniikoissa lähdetään katsomaan sitä, miten&&& stt_server on_turn_detection_stop
+&&& stt_server on_turn_detection_start
+[07:02:29.126] Seuraavaksi kameratekniikoissa lähdetään katsomaan sitä, miten...&&& stt_server on_turn_detection_stop
+[07:02:30.840] Seuraavaksi kameratekniikoissa lähdetään katsomaan, miten kinnon perusteella&&& stt_server on_turn_detection_start
+[07:02:31.112] Seuraavaksi kameratekniikoissa lähdetään katsomaan, miten kinnon perusteella&&& stt_server on_turn_detection_stop
+[07:02:31.656] Seuraavaksi kameratekniikoissa lähdetään katsomaan sitä, miten kinnon perusteella&&& stt_server on_turn_detection_start
+[07:02:31.938] Seuraavaksi kameratekniikoissa lähdetään katsomaan, miten kinnon perusteella jaetaan.&&& stt_server on_turn_detection_stop
+[07:02:32.477] Seuraavaksi kameratekniikoissa lähdetään katsomaan sitä, miten kinnon perusteella jaatetaa[07:02:33.042] Seuraavaksi kameratekniikoissa lähdetään katsomaan sitä, miten kinnon perusteella jaottelu[07:02:33.337] Seuraavaksi kameratekniikoissa lähdetään katsomaan, miten kinnon perusteella jaottelu tehdään.&&& stt_server on_turn_detection_start
+[07:02:33.637] Seuraavaksi kameratekniikoissa lähdetään katsomaan, miten kinnon perusteella jaottelu tehdään.&&& stt_server on_turn_detection_stop
+&&& stt_server on_turn_detection_start
+[07:02:34.264] Seuraavaksi kameratekniikoissa lähdetään katsomaan, miten kinnon perusteella jaottelu tehdään.&&& stt_server on_turn_detection_stop
+[07:02:34.743] Seuraavaksi kameratekniikoissa lähdetään katsomaan, miten kinnon perusteella jaottelu tehd[07:02:35.059] Seuraavaksi kameratekniikoissa lähdetään katsomaan sitä, miten kinnon perusteella jaottelu tehdään.&&& stt_server on_turn_detection_start
+&&& stt_server on_turn_detection_stop
+[07:02:35.355] Seuraavaksi kameratekniikoissa lähdetään katsomaan sitä, miten kinnon perusteella jaottelu[07:02:35.673] Seuraavaksi kameratekniikoissa lähdetään katsomaan sitä, miten kinnon perusteella jaottelu[07:02:35.981] Seuraavaksi kameratekniikoissa lähdetään katsomaan sitä, miten kinnon perusteella jaottelu[07:02:36.333] Seuraavaksi kameratekniikoissa lähdetään katsomaan sitä, miten kinnon perusteella jaottelu[07:02:36.704] Seuraavaksi kameratekniikoissa lähdetään katsomaan sitä, miten kinnon perusteella jaottelu[07:02:37.104] Seuraavaksi kameratekniikoissa lähdetään sitten katsomaan sitä, miten kinnon perusteella j[07:02:37.512] Seuraavaksi kameratekniikoissa lähdetään katsomaan sitä, miten kinnon perusteella jaottelu tehdään ja mitä eroja ja yhtäläisyyksiä siitä on.&&& stt_server on_turn_detection_start
+&&& stt_server on_turn_detection_stop
+[07:02:38.048] Seuraavaksi kameratekniikoissa lähdetään katsomaan sitä, miten kinnon perusteella jaottelu[07:02:38.525] Seuraavaksi kameratekniikoissa lähdetään katsomaan sitä, miten kinnon perusteella jaottelu tehdään ja mitä eroja ja yhtäläisyyksiä niillä kahdella&&& stt_server on_turn_detection_start
+&&& stt_server on_turn_detection_stop
+[07:02:38.947] Seuraavaksi kameratekniikoissa lähdetään katsomaan sitä, miten kinnon perusteella jaottelu[07:02:39.364] Seuraavaksi kameratekniikoissa lähdetään katsomaan sitä, miten kinnon perusteella jaottelu[07:02:39.768] Seuraavaksi kameratekniikoissa lähdetään katsomaan sitä, miten kinnon perusteella jaottelu[07:02:40.197] Seuraavaksi kameratekniikoissa lähdetään katsomaan sitä, miten kinnon perusteella jaottelu tehdään ja mitä eroja ja yhtäläisyyksiä niillä kahdelle eri pääkennotekniikalle.&&& stt_server on_turn_detection_start
+&&& stt_server on_turn_detection_stop
+[07:02:40.673] Seuraavaksi kameratekniikoissa lähdetään katsomaan sitä, miten kinnon perusteella jaottelu[07:02:41.191] Seuraavaksi kameratekniikoissa lähdetään katsomaan sitä, miten kinnon perusteella jaottelu tehdään ja mitä eroja ja yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on.&&& stt_server on_turn_detection_start
+[07:02:41.724] Seuraavaksi kameratekniikoissa lähdetään katsomaan sitä, miten kinnon perusteella jaottelu tehdään ja mitä eroja ja yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa.&&& stt_server on_turn_detection_stop
+[07:02:42.284] Sentence: Seuraavaksi kameratekniikoissa lähdetään katsomaan sitä, miten kinnon perusteella jaottelu tehdään ja mitä eroja ja yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan se kamera.
+[translator] FI Sentence detected: Seuraavaksi kameratekniikoissa lähdetään katsomaan sitä, miten kinnon perusteella jaottelu tehdään ja mitä eroja ja yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan se kamera.
+EN Sentence: Next, in camera techniques, we’ll look at how classification is made based on mounting and what differences and similarities there are between those two main mounting techniques when choosing a camera.
+
+
+[subtitle] Queued 3 subtitle chunk(s)
+[subtitle] Showing for 3.00s: Next, in camera techniques, we’ll look / at how classification is made based on
+[subtitle] Showing for 3.00s: mounting and what differences and / similarities there are between those two main
+[07:02:47.544] Kennohan on siinä.&&& stt_server on_turn_detection_start
+[07:02:47.711] Kennohan on siis...&&& stt_server on_turn_detection_stop
+[07:02:49.035] Kennohan on siis kamerassa.&&& stt_server on_turn_detection_start
+[subtitle] Showing for 2.15s: mounting techniques / when choosing a camera.
+[07:02:49.235] Kennohan on siis kamerassa se...&&& stt_server on_turn_detection_stop
+[07:02:49.807] Sentence: Kennohan on siis kamerassa se...
+[translator] FI Sentence detected: Kennohan on siis kamerassa se...
+EN Sentence: So, the sensor is basically the part in the camera that...
+
+
+[subtitle] Queued 1 subtitle chunk(s)
+[subtitle] Showing for 2.90s: So, the sensor is basically / the part in the camera that...
+[07:02:51.744] Mikä sen varsinaista...&&& stt_server on_turn_detection_start
+[07:02:51.843] Mikä sen varsinaisen...&&& stt_server on_turn_detection_stop
+[07:02:52.348] Mikä sen varsinaisen kuva on?&&& stt_server on_turn_detection_start
+[07:02:52.522] Mikä sen varsinaisen kuvan?&&& stt_server on_turn_detection_stop
+&&& stt_server on_turn_detection_start
+&&& stt_server on_turn_detection_stop
+[07:02:55.354] Mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa.&&& stt_server on_turn_detection_start
+[07:02:55.602] Mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa.&&& stt_server on_turn_detection_stop
+[07:02:56.168] Sentence: Mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa.
+[translator] FI Sentence detected: Mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa.
+EN Sentence: actually creates, makes, or forms the image.
+
+
+[subtitle] Queued 1 subtitle chunk(s)
+[subtitle] Showing for 2.20s: actually creates, makes, / or forms the image.
+[07:02:57.640] Ja totta noin niin.&&& stt_server on_turn_detection_start
+[07:02:57.744] Ja totta noin niin.&&& stt_server on_turn_detection_stop
+[07:02:59.919] Kennosta käytetään...&&& stt_server on_turn_detection_start
+[07:03:00.044] Kennosta käytetään...&&& stt_server on_turn_detection_stop
+[07:03:01.361] Kennosta käytetään suomeksi sanoja.&&& stt_server on_turn_detection_start
+[07:03:01.569] Kennosta käytetään suomeksi sanojaan.&&& stt_server on_turn_detection_stop
+[07:03:02.270] Kennosta käytetään suomeksi sanoja.&&& stt_server on_turn_detection_start
+&&& stt_server on_turn_detection_stop
+[07:03:03.395] Kennosta käytetään suomeksi sanoja kenno ja ilmaisu.&&& stt_server on_turn_detection_start
+[07:03:03.623] Kennosta käytetään suomeksi sanoja kenno ja ilmaisin.&&& stt_server on_turn_detection_stop
+[07:03:04.995] Kennosta käytetään suomeksi sanoja kenno ja ilmaisin.&&& stt_server on_turn_detection_start
+&&& stt_server on_turn_detection_stop
+[07:03:05.495] Kennosta käytetään suomeksi sanoja kenno ja ilmaisin.&&& stt_server on_turn_detection_start
+&&& stt_server on_turn_detection_stop
+[07:03:07.264] Kennosta käytetään suomeksi sanoja kenno ja ilmaisin ja toisaalta englannin kielestä on tullut sanoja&&& stt_server on_turn_detection_start
+&&& stt_server on_turn_detection_stop
+[07:03:07.577] Kennosta käytetään suomeksi sanoja kenno ja ilmaisin ja toisaalta englannin kielestä on tu[07:03:07.890] Kennosta käytetään suomeksi sanoja kenno ja ilmaisin ja toisaalta englannin kielestä on tullut sana detektiivinen.&&& stt_server on_turn_detection_start
+[07:03:08.269] Kennosta käytetään suomeksi sanoja kenno ja ilmaisin ja toisaalta englannin kielestä on tullut sana detektori.&&& stt_server on_turn_detection_stop
+[07:03:08.856] Sentence: Kennosta käytetään suomeksi sanoja kenno ja ilmaisin ja toisaalta englannin kielestä on tullut sana detektori.
+[translator] FI Sentence detected: Kennosta käytetään suomeksi sanoja kenno ja ilmaisin ja toisaalta englannin kielestä on tullut sana detektori.
+EN Sentence: In Finnish, the terms "kenno" and "ilmaisin" are used for the sensor, while the English word "detector" has also been adopted.
+
+
+[subtitle] Queued 2 subtitle chunk(s)
+[subtitle] Showing for 3.00s: In Finnish, the terms "kenno" and / "ilmaisin" are used for the sensor,
+[subtitle] Showing for 2.80s: while the English word / "detector" has also been adopted.
+[07:03:14.121] Sitten myöskin sensor, kun englanniksi käytetään siitä kennosta myöskin sanaa sensor, niin[07:03:14.447] Sitten myöskin sensor, kun englanniksi käytetään siitä kennosta myöskin sanaa sensor, niin sitä aika usein kutsutaan.&&& stt_server on_turn_detection_start
+[07:03:14.746] Sitten myöskin sensor, kun englanniksi käytetään siitä kennosta myöskin sanaa sensor, niin sitä aika usein se...&&& stt_server on_turn_detection_stop
+[07:03:15.055] Sitten myöskin sensor, kun englanniksi käytetään siitä kennosta myöskin sanaa sensor, niin[07:03:15.376] Sitten myöskin sensor, kun englanniksi käytetään siitä kennosta myöskin sanaa sensor, niin[07:03:15.690] Sitten myöskin sensor, kun englanniksi käytetään siitä kennosta myöskin sanaa sensor, niin[07:03:15.994] Sitten myöskin sensor, kun englanniksi käytetään siitä kennosta myöskin sanaa sensor, niin[07:03:16.314] Sitten myöskin sensor, kun englanniksi käytetään siitä kennosta myöskin sanaa sensor, niin sitä aika usein se kivääntyy vielä suomen kielen.&&& stt_server on_turn_detection_start
+&&& stt_server on_turn_detection_stop
+[07:03:16.687] Sitten myöskin sensor, kun englanniksi käytetään siitä kennosta myöskin sanaa sensor, niin[07:03:17.002] Sitten myöskin sensor, kun englanniksi käytetään siitä kennosta myöskin sanaa sensor, niin[07:03:17.401] Sitten myöskin sensor, kun englanniksi käytetään siitä kennosta myöskin sanaa sensor, niin[07:03:17.806] Sitten myöskin sensor, kun englanniksi käytetään siitä kennosta myöskin sanaa sensor, niin aika usein se kivääntyy vielä suomen kielessä sanaksi sensor.&&& stt_server on_turn_detection_start
+[07:03:18.364] Sitten myöskin sensor, kun englanniksi käytetään siitä kennosta myöskin sanaa sensor, niin aika usein se kivääntyy vielä suomen kielessä sanaksi sensori.&&& stt_server on_turn_detection_stop
+[07:03:18.619] Sentence: Sitten myöskin sensor, kun englanniksi käytetään kennosta myöskin sanaa sensor, niin aika usein se kivääntyy vielä suomen kielessä sanaksi sensori.
+[translator] FI Sentence detected: Sitten myöskin sensor, kun englanniksi käytetään kennosta myöskin sanaa sensor, niin aika usein se kivääntyy vielä suomen kielessä sanaksi sensori.
+EN Sentence: Then there’s also “sensor,” since the English word for a camera sensor is also used in Finnish, it often gets translated into the Finnish word “sensori.”
+
+
+[07:03:19.770] Moikka!&&& stt_server on_turn_detection_start
+[07:03:19.946] Moikka!&&& stt_server on_turn_detection_stop
+[07:03:20.385] Mutta yritän aikaa&&& stt_server on_turn_detection_start
+[07:03:20.603] Mutta yritän aivan itse.&&& stt_server on_turn_detection_stop
+[subtitle] Queued 2 subtitle chunk(s)
+[subtitle] Showing for 3.00s: Then there’s also “sensor,” since the / English word for a camera sensor is also used
+[07:03:21.040] Mutta yritän aina itse puhua siitä.&&& stt_server on_turn_detection_start
+[07:03:21.232] Mutta yritän aina itse puhua siitä.&&& stt_server on_turn_detection_stop
+[07:03:21.473] Mutta yritän aina itse puhua silti.&&& stt_server on_turn_detection_start
+&&& stt_server on_turn_detection_stop
+[07:03:21.887] Mutta mä yritän aina itse puhua siitä kennosta.&&& stt_server on_turn_detection_start
+[07:03:22.077] Mutta yritän aina itse puhua kennosta.&&& stt_server on_turn_detection_stop
+[subtitle] Showing for 3.00s: in Finnish, it often gets translated / into the Finnish word “sensori.”
+[07:03:23.951] Mutta yritän aina itse puhua Kennosta, koska se on mun mielestä semmoinen niinku spesiaali[07:03:24.526] Yritän aina itse puhua kennosta, koska se on mun mielestä semmoinen spesiaalisaatio.&&& stt_server on_turn_detection_start
+[07:03:24.829] Yritän aina itse puhua kennosta, koska se on mielestäni semmoinen spesiaali-sana.&&& stt_server on_turn_detection_stop
+[07:03:25.318] Sentence: Mutta mä yritän aina itse puhua kennosta, koska se on mun mielestä semmonen niinku spesiaali sanomyönteinen.
+[translator] FI Sentence detected: Mutta mä yritän aina itse puhua kennosta, koska se on mun mielestä semmonen niinku spesiaali sanomyönteinen.
+EN Sentence: But I always try to refer to it as a “sensor,” because in my opinion, that’s a more specific and positive term.
+
+
+[07:03:27.210] Joka tarkoittaa nimenomaan sitten...&&& stt_server on_turn_detection_start
+[subtitle] Queued 2 subtitle chunk(s)
+[subtitle] Showing for 3.00s: But I always try to refer to it as / a “sensor,” because in my opinion,
+[07:03:27.413] Joka tarkoittaa nimenomaan sitä.&&& stt_server on_turn_detection_stop
+[07:03:28.141] Joka tarkoittaa nimenomaan sitä, kun...&&& stt_server on_turn_detection_start
+[07:03:28.350] Joka tarkoittaa nimenomaan sitä komponenttia.&&& stt_server on_turn_detection_stop
+[07:03:28.662] Joka tarkoittaa nimenomaan sitä komponenttia.&&& stt_server on_turn_detection_start
+[07:03:28.873] Joka tarkoittaa nimenomaan sitä komponenttia.&&& stt_server on_turn_detection_stop
+[subtitle] Showing for 2.05s: that’s a more specific and positive term.
+[07:03:31.017] Joka tarkoittaa nimenomaan sitä komponenttia, jossa se kuvan muodostuminen seuraa.&&& stt_server on_turn_detection_start
+[07:03:31.323] Joka tarkoittaa nimenomaan sitä komponenttia, jossa se kuvan muodostuminen tapahtuu.&&& stt_server on_turn_detection_stop
+&&& stt_server on_turn_detection_start
+[07:03:31.633] Joka tarkoittaa nimenomaan sitä komponenttia, jossa se kuvan muodostuminen siis tapahtuu.&&& stt_server on_turn_detection_stop
+[07:03:32.150] Sentence: Joka tarkoittaa nimenomaan sitä komponenttia, jossa se kuvan muodostuminen siis tapahtuu.
+[translator] FI Sentence detected: Joka tarkoittaa nimenomaan sitä komponenttia, jossa se kuvan muodostuminen siis tapahtuu.
+EN Sentence: Which specifically refers to the component where the image is actually formed.
+
+
+[subtitle] Queued 1 subtitle chunk(s)
+[subtitle] Showing for 3.00s: Which specifically refers to the component / where the image is actually formed.
+[07:03:33.773] Ja nyt kun me puhutaan...&&& stt_server on_turn_detection_start
+[07:03:33.940] Ja nyt kun me puhutaan...&&& stt_server on_turn_detection_stop
+[07:03:34.577] Sentence: Ja nyt kun me puhutaan...
+[translator] FI Sentence detected: Ja nyt kun me puhutaan...
+EN Sentence: And now that we’re talking about...
+
+
+[subtitle] Queued 1 subtitle chunk(s)
+[subtitle] Showing for 1.75s: And now that we’re talking about...
+[07:03:36.638] Koneen näkökameroista.&&& stt_server on_turn_detection_start
+[07:03:36.756] Koneen näkökameroista.&&& stt_server on_turn_detection_stop
+[07:03:37.982] Koneen näkökameroista.&&& stt_server on_turn_detection_start
+[07:03:38.195] Koneen näkökameroista. Meillä on oikeastaan kaksi.&&& stt_server on_turn_detection_stop
+&&& stt_server on_turn_detection_start
+[07:03:38.395] Koneen näkökameroista. Meillä on oikeastaan kaksi.&&& stt_server on_turn_detection_stop
+[07:03:39.312] Koneen näkökameroista. Meillä on oikeastaan kaksi päälle.&&& stt_server on_turn_detection_start
+&&& stt_server on_turn_detection_stop
+[07:03:39.791] Koneen näkökameroista. Meillä on oikeastaan kaksi pääkerää.&&& stt_server on_turn_detection_start
+&&& stt_server on_turn_detection_stop
+[07:03:40.016] Koneen näkökameroista. Meillä on oikeastaan kaksi pääkennolla.&&& stt_server on_turn_detection_start
+[07:03:40.287] Koneen näkökameroista. Meillä on oikeastaan kaksi pääkennot.&&& stt_server on_turn_detection_stop
+&&& stt_server on_turn_detection_start
+[07:03:40.664] Koneen näkökameroista. Meillä on oikeastaan kaksi pääkennotyyppiä.&&& stt_server on_turn_detection_stop
+[07:03:42.306] Koneen näkökameroista meillä on oikeastaan kaksi pääkennotyyppiä.&&& stt_server on_turn_detection_start
+[07:03:42.550] Koneen näkökameroista meillä on oikeastaan kaksi pääkennotyyppiä ja ne kennotyypit on&&& stt_server on_turn_detection_stop
+&&& stt_server on_turn_detection_start
+&&& stt_server on_turn_detection_stop
+[07:03:43.453] Koneen näkökameroista meillä on oikeastaan kaksi pääkennotyyppiä ja ne kennotyypit on matrisi.&&& stt_server on_turn_detection_start
+[07:03:43.777] Koneen näkökameroista meillä on oikeastaan kaksi pääkennotyyppiä ja ne kennotyypit on matriisikenttä,&&& stt_server on_turn_detection_stop
+[07:03:44.417] Koneen näkökameroista meillä on oikeastaan kaksi pääkennotyyppiä ja ne kennotyypit on matr[07:03:44.796] Koneen näkökameroista meillä on oikeastaan kaksi pääkennotyyppiä ja ne kennotyypit on matriisikenno ja sitten viisikenno.&&& stt_server on_turn_detection_start
+[07:03:45.382] Koneen näkökameroista meillä on oikeastaan kaksi pääkennotyyppiä ja ne kennotyypit on matriisikenno ja sitten viivakenno.&&& stt_server on_turn_detection_stop
+[07:03:45.526] Sentence: Koneen näkökameroista meillä on oikeastaan kaksi pääkennotyyppiä. Ne kennotyypit on matriisikenno ja viivakenno.
+[translator] FI Sentence detected: Koneen näkökameroista meillä on oikeastaan kaksi pääkennotyyppiä. Ne kennotyypit on matriisikenno ja viivakenno.
+EN Sentence: When it comes to machine vision cameras, there are essentially two main types of sensors: area sensors and line-scan sensors.
+
+
+[subtitle] Queued 2 subtitle chunk(s)
+[subtitle] Showing for 2.00s: When it comes to machine vision cameras,
+[07:03:47.943] Ja tota noin niin.&&& stt_server on_turn_detection_start
+[07:03:48.043] Ja tota noin niin.&&& stt_server on_turn_detection_stop
+[subtitle] Showing for 3.00s: there are essentially two main types of / sensors: area sensors and line-scan sensors.
+[07:03:50.686] Jos katsotaan, mitä eroa matrisikennoilla on.&&& stt_server on_turn_detection_start
+[07:03:50.886] Jos katsotaan, mitä eroa matrisikennoilla on.&&& stt_server on_turn_detection_stop
+[07:03:53.159] Jos katsotaan mitä on eroa matrisikennolla ja viivakennolla ja toisaalta sitten taas matri[07:03:53.454] Jos katsotaan mitä on eroa matrisikennolla ja viivakennolla ja toisaalta sitten taas matri[07:03:53.764] Jos katsotaan mitä on eroa matriisikennolla ja viivakennolla ja toisaalta sitten taas matr[07:03:54.068] Jos katsotaan mitä eroaa matriisikennolla ja viivakennolla ja toisaalta sitten taas matriisikameralla.&&& stt_server on_turn_detection_start
+[07:03:54.364] Jos katsotaan mitä on eroa matriisikennolla ja viivakennolla ja toisaalta sitten taas matriisikameralla.&&& stt_server on_turn_detection_stop
+[07:03:54.910] Sentence: Jos katsotaan mitä on eroa matriisikennolla ja viivakennolla ja toisaalta sitten taas matriisikameralla.
+[translator] FI Sentence detected: Jos katsotaan mitä on eroa matriisikennolla ja viivakennolla ja toisaalta sitten taas matriisikameralla.
+EN Sentence: If we look at the difference between an area sensor and a line-scan sensor, and on the other hand, an area camera.
+
+
+[subtitle] Queued 2 subtitle chunk(s)
+[subtitle] Showing for 3.00s: If we look at the difference between / an area sensor and a line-scan sensor,
+[07:03:57.303] Ja viiva kamerallaan.&&& stt_server on_turn_detection_start
+[07:03:57.469] Ja viiva kamerallaan.&&& stt_server on_turn_detection_stop
+[07:03:59.495] Ja viivakamerallaan esimerkiksi nyt vaikka osana siellä linjasta.&&& stt_server on_turn_detection_start
+[07:03:59.699] Ja viivakameralla on esimerkiksi nyt vaikka osana siellä linjastoa.&&& stt_server on_turn_detection_stop
+[subtitle] Showing for 1.90s: and on the other hand, an area camera.
+[07:04:01.134] Ja viivakameralla on esimerkiksi nyt vaikka osana siellä linjastoa tapahtuvassa kuvauksessa.&&& stt_server on_turn_detection_start
+[07:04:01.414] Ja viivakameralla on esimerkiksi nyt vaikka osana siellä linjastoa tapahtumassa kuvauksessa.&&& stt_server on_turn_detection_stop
+[07:04:01.932] Sentence: Ja viivakameralla on esimerkiksi nyt vaikka osana siellä linjastoa tapahtumassa kuvauksessa.
+[translator] FI Sentence detected: Ja viivakameralla on esimerkiksi nyt vaikka osana siellä linjastoa tapahtumassa kuvauksessa.
+EN Sentence: And a line-scan camera, for example, is used in imaging as part of a production line.
+
+
+[subtitle] Queued 2 subtitle chunk(s)
+[subtitle] Showing for 3.00s: And a line-scan camera, for example, is / used in imaging as part of a production
+[07:04:05.342] Matriisikennolla saamme tällainen koksu.&&& stt_server on_turn_detection_start
+&&& stt_server on_turn_detection_stop
+[07:04:05.557] Matriisikennolla saamme kaksi ulottuvuutta.&&& stt_server on_turn_detection_start
+[07:04:05.768] Matriisikennolla saamme kaksi ulotteita.&&& stt_server on_turn_detection_stop
+&&& stt_server on_turn_detection_start
+[07:04:06.235] Matriisikennolla saamme tällainen kaksiulotteinen kuva.&&& stt_server on_turn_detection_stop
+[subtitle] Showing for 1.00s: line.
+[07:04:08.225] Matriisikennolla saamme kaksiulotteinen kuva.&&& stt_server on_turn_detection_start
+[07:04:08.510] Matriisikennolla saadaan kaksiulotteinen kuva.&&& stt_server on_turn_detection_stop
+[07:04:09.851] Matriisikennolla saadaan kaksiulotteinen kuva. Kuvalla on joku leveys ja joku korkeus.&&& stt_server on_turn_detection_start
+[07:04:10.142] Matriisikennolla saamme kaksiulotteinen kuva. Kuvalla on joku leveys ja joku korkeus.&&& stt_server on_turn_detection_stop
+[07:04:11.628] Matriisikennolla saamme kaksiulotteinen kuva. Kuvalla on leveys ja korkeus.&&& stt_server on_turn_detection_start
+&&& stt_server on_turn_detection_stop
+[07:04:12.311] Matriisikennolla saamme kaksiulotteinen kuva. Kuvalla on joku leveys ja joku korkeus. Otet[07:04:12.703] Matriisikennolla saamme kaksiulotteinen kuva. Kuvalla on joku leveys ja joku korkeus. Otam[07:04:13.028] Matriisikennolla saadaan kaksiulotteinen kuva. Kuvalla on joku leveys ja joku korkeus. Otetaan yhden kerran kokonaisesta kuvasta.&&& stt_server on_turn_detection_start
+[07:04:13.415] Matriisikennolla saamme kaksiulotteinen kuva. Kuvalla on joku leveys ja joku korkeus. Otamme yhden kerran kokonaisesta alueesta.&&& stt_server on_turn_detection_stop
+[07:04:14.075] Sentence: Matriisikennolla saadaan kaksiulotteinen kuva. Kuvalla on joku leveys ja joku korkeus. Otetaan yhden kerran kokonaisesta alueesta kuva.
+[translator] FI Sentence detected: Matriisikennolla saadaan kaksiulotteinen kuva. Kuvalla on joku leveys ja joku korkeus. Otetaan yhden kerran kokonaisesta alueesta kuva.
+EN Sentence: An area sensor captures a two-dimensional image, which has a certain width and height. The entire area is captured in a single shot.
+
+
+[subtitle] Queued 3 subtitle chunk(s)
+[subtitle] Showing for 2.40s: An area sensor captures / a two-dimensional image,
+[07:04:16.843] Pitää nopeammin.&&& stt_server on_turn_detection_start
+[07:04:16.943] Pitää nopeammin.&&& stt_server on_turn_detection_stop
+[subtitle] Showing for 1.85s: which has a certain width and height.
+[07:04:17.844] Pitä nopeammin.&&& stt_server on_turn_detection_start
+[07:04:18.001] Pitää nopeammin.&&& stt_server on_turn_detection_stop
+[07:04:19.260] Pitä nopeammin. Tämä kuljetin esimerkiksi tässä.&&& stt_server on_turn_detection_start
+&&& stt_server on_turn_detection_stop
+[subtitle] Showing for 2.25s: The entire area is / captured in a single shot.
+[07:04:20.507] Mitä nopeammin kuljetin esimerkiksi liikkuu, mitä nopeammin noita&&& stt_server on_turn_detection_start
+&&& stt_server on_turn_detection_stop
+[07:04:21.018] Mitä nopeammin kuljetin esimerkiksi liikkuu, mitä nopeammin nuo kappalet liikkuu.&&& stt_server on_turn_detection_start
+&&& stt_server on_turn_detection_stop
+[07:04:21.591] Mitä nopeammin kuljetin esimerkiksi liikkuu, mitä nopeammin nuo kappaleet kuljetetaan.&&& stt_server on_turn_detection_start
+[07:04:21.855] Mitä nopeammin kuljetin esimerkiksi liikkuu, mitä nopeammin nuo kappaleet kuljettimen liittyvät.&&& stt_server on_turn_detection_stop
+&&& stt_server on_turn_detection_start
+[07:04:22.167] Mitä nopeammin kuljetin liikkuu, mitä nopeammin kappaleet liikkuvat.&&& stt_server on_turn_detection_stop
+[07:04:22.880] Sentence: Mitä nopeammin kuljetin liikkuu, mitä nopeammin kappaleet liikkuvat.
+[translator] FI Sentence detected: Mitä nopeammin kuljetin liikkuu, mitä nopeammin kappaleet liikkuvat.
+EN Sentence: The faster the conveyor moves, the faster the objects move.
+
+
+[subtitle] Queued 1 subtitle chunk(s)
+[subtitle] Showing for 2.95s: The faster the conveyor moves, / the faster the objects move.
+[07:04:24.852] Niin sitä varmemmin siellä...&&& stt_server on_turn_detection_start
+&&& stt_server on_turn_detection_stop
+[07:04:25.669] Niin sitä varmemmin siihen kuvaan tulee.&&& stt_server on_turn_detection_start
+[07:04:25.844] Niin sitä varmemmin siihen kuvaan tulee.&&& stt_server on_turn_detection_stop
+[07:04:26.582] Niin sitä varmemmin siihen kuvaan tulee epätavoitteita.&&& stt_server on_turn_detection_start
+[07:04:26.790] Niin sitä varmemmin siihen kuvaan tulee epätarkkainen.&&& stt_server on_turn_detection_stop
+[07:04:27.106] Niin sitä varmemmin siihen kuvaan tulee epätarkkuutta.&&& stt_server on_turn_detection_start
+&&& stt_server on_turn_detection_stop
+[07:04:29.148] Niin sitä varmemmin siihen kuvaan tulee epätarkkuutta, koska se kuvan oto on aika.&&& stt_server on_turn_detection_start
+[07:04:29.416] Niin sitä varmemmin siihen kuvaan tulee epätarkkuutta, koska se kuvanoton aikana&&& stt_server on_turn_detection_stop
+[07:04:30.147] Niin sitä varmemmin siihen kuvaan tulee epätarkkuutta, koska se kuvan oto on aikana.&&& stt_server on_turn_detection_start
+[07:04:30.459] Niin sitä varmemmin siihen kuvaan tulee epätarkkuutta, koska se kuvanoton aikana ne kappaleet&&& stt_server on_turn_detection_stop
+[07:04:30.855] Niin sitä varmemmin siihen kuvaan tulee epätarkkuutta, koska se kuvan oto on aikana ja kap[07:04:31.172] Niin sitä varmemmin siihen kuvaan tulee epätarkkuutta, koska se kuvan oto on aikana ja kap[07:04:31.493] Niin sitä varmemmin siihen kuvaan tulee epätarkkuutta, koska se kuvan oto on aikana ja kappaleet liikkuu kuljettajille.&&& stt_server on_turn_detection_start
+[07:04:31.789] Niin sitä varmemmin siihen kuvaan tulee epätarkkuutta, koska se kuvan oton aikana ne kappaleet liikkuu siinä kuljettimella.&&& stt_server on_turn_detection_stop
+[07:04:32.422] Sentence: Niin sitä varmemmin siihen kuvaan tulee epätarkkuutta, koska se kuvan oto on aikana ja kappaleet liikkuu siinä kuljettimella.
+[translator] FI Sentence detected: Niin sitä varmemmin siihen kuvaan tulee epätarkkuutta, koska se kuvan oto on aikana ja kappaleet liikkuu siinä kuljettimella.
+EN Sentence: The faster it moves, the more likely the image will become blurry, because the exposure takes time while the objects are moving on the conveyor.
+
+
+[07:04:33.788] Ja tota noin niin.&&& stt_server on_turn_detection_start
+[07:04:33.979] Ja tota noin niin.&&& stt_server on_turn_detection_stop
+[07:04:34.567] Ja sen takia...&&& stt_server on_turn_detection_start
+&&& stt_server on_turn_detection_stop
+[subtitle] Queued 2 subtitle chunk(s)
+[subtitle] Showing for 3.00s: The faster it moves, the more / likely the image will become blurry,
+[07:04:34.906] Sen takia sitten...&&& stt_server on_turn_detection_start
+[07:04:35.040] Sen takia sitten...&&& stt_server on_turn_detection_stop
+[07:04:37.590] Sen takia eri hetkillä kerätyt valonsäteet...&&& stt_server on_turn_detection_start
+[subtitle] Showing for 3.00s: because the exposure takes time while / the objects are moving on the conveyor.
+[07:04:37.790] Sen takia eri hetkillä kerätyt valonsäteet...&&& stt_server on_turn_detection_stop
+&&& stt_server on_turn_detection_start
+&&& stt_server on_turn_detection_stop
+[07:04:39.326] Sen takia eri hetkillä kerätyt valonsäteet, kohteista heijastuneet valonsäteet.&&& stt_server on_turn_detection_start
+[07:04:39.636] Sen takia eri hetkillä kerätyt valonsäteet, kohteista heijastuneet valonsäteet.&&& stt_server on_turn_detection_stop
+[07:04:40.472] Sen takia eri hetkillä kerättyt valonsäteet, kohteista heijastuneet valonsäteet kerätäisii[07:04:40.781] Sen takia eri hetkillä kerättyt valonsäteet, kohteista heijastuneet valonsäteet kerätään s[07:04:41.090] Sen takia eri hetkillä kerättyt valonsäteet, kohteista heijastuneet valonsäteet kerätään sinne kennolla.&&& stt_server on_turn_detection_start
+[07:04:41.426] Sen takia eri hetkillä kerättyt valonsäteet, kohteista heijastuneet valonsäteet kerätään sinne kennolle.&&& stt_server on_turn_detection_stop
+[07:04:42.181] Sen takia eri hetkillä kerättyt valonsäteet, kohteesta heijastuneet valonsäteet kerätään s[07:04:42.494] Sen takia eri hetkillä kerättyt valonsäteet, kohteesta heijastuneet valonsäteet kerätään s[07:04:42.876] Sen takia eri hetkillä kerättyt valonsäteet, kohteesta heijastuneet valonsäteet, kerätään sinne kennolle. Ne heijastuu itselleen.&&& stt_server on_turn_detection_start
+[07:04:43.246] Sen takia eri hetkillä kerättyt valonsäteet, kohteesta heijastuneet valonsäteet, kerätään sinne kennolle. Ne heijastuu eri kohteissa.&&& stt_server on_turn_detection_stop
+[07:04:43.821] Sen takia eri hetkillä kerättyt valonsäteet, kohteesta heijastuneet valonsäteet, kerätään sinne kennolle. Ne heijastuu eri kohteissa.&&& stt_server on_turn_detection_start
+[07:04:44.450] Sen takia eri hetkillä kerättyt valonsäteet, kohteista heijastuneet valonsäteet, kerätään sinne kennolle. Ne heijastuu eri kohdista.&&& stt_server on_turn_detection_stop
+[07:04:44.612] Sentence: Sen takia eri hetkillä kerättyt valonsäteet, kohteista heijastuneet valonsäteet, kerätään sinne kennolle. Ne heijastuvat eri kohdista.
+[translator] FI Sentence detected: Sen takia eri hetkillä kerättyt valonsäteet, kohteista heijastuneet valonsäteet, kerätään sinne kennolle. Ne heijastuvat eri kohdista.
+EN Sentence: That’s why light rays reflected from the object at different moments are collected onto the sensor. They reflect from different points.
+
+
+[subtitle] Queued 3 subtitle chunk(s)
+[subtitle] Showing for 3.00s: That’s why light rays reflected from the / object at different moments are collected
+[07:04:47.240] Tämän takia...&&& stt_server on_turn_detection_start
+[07:04:47.340] Tämän takia...&&& stt_server on_turn_detection_stop
+[07:04:48.040] Tämän takia...&&& stt_server on_turn_detection_start
+[07:04:48.202] Tämän takia sitten...&&& stt_server on_turn_detection_stop
+[07:04:49.148] Tämän takia aika usein...&&& stt_server on_turn_detection_start
+[subtitle] Showing for 1.00s: onto the sensor.
+[07:04:49.328] Tämän takia aika usein...&&& stt_server on_turn_detection_stop
+[subtitle] Showing for 1.75s: They reflect from different points.
+[07:04:50.987] Tämän takia aika usein kun mennään linjastoihin,&&& stt_server on_turn_detection_start
+[07:04:51.182] Tämän takia aika usein kun mennään linjastoille&&& stt_server on_turn_detection_stop
+[07:04:51.895] Tämän takia aika usein kun mennään linjastoille, missä&&& stt_server on_turn_detection_start
+[07:04:52.105] Tämän takia aika usein kun mennään linjastoille, missä se&&& stt_server on_turn_detection_stop
+[07:04:54.551] Tämän takia aika usein kun mennään linjastoille, missä se kauppaleiden kulkunopeus on aika[07:04:54.855] Tämän takia aika usein kun mennään linjastoille, missä se kappaleiden kulkunopeus on aika [07:04:55.151] Tämän takia aika usein kun mennään linjastoille, missä se kappaleiden kulkunopeus on aika [07:04:55.473] Tämän takia aika usein kun mennään linjastoille, missä se kappaleiden kulkunopeus on aika suuri,&&& stt_server on_turn_detection_start
+[07:04:55.803] Tämän takia aika usein, kun mennään linjastoille, missä se kappaleiden kulkunopeus on aika suuri, niin me otetaankin kuvaa.&&& stt_server on_turn_detection_stop
+[07:04:56.211] Tämän takia aika usein, kun mennään linjastoille, missä se kappaleiden kulkunopeus on aika[07:04:56.611] Tämän takia aika usein kun mennään linjastoille, missä se kappaleiden kulkunopeus on aika suuri, niin me otetaankin kuva piivapuolelle.&&& stt_server on_turn_detection_start
+[07:04:56.998] Tämän takia aika usein kun mennään linjastoille, missä se kappaleiden kulkunopeus on aika suuri, niin otamme kuva piivakameralle.&&& stt_server on_turn_detection_stop
+[07:04:57.586] Sentence: Tämän takia aika usein kun mennään linjastoille, missä se kappaleiden kulkunopeus on aika suuri, niin me otetaankin kuva piivakameralla.
+[translator] FI Sentence detected: Tämän takia aika usein kun mennään linjastoille, missä se kappaleiden kulkunopeus on aika suuri, niin me otetaankin kuva piivakameralla.
+EN Sentence: That’s why, quite often when working with production lines where the objects move at high speed, we use a line-scan camera to capture the image.
+
+
+[07:04:59.388] Nimittäin viivakamera.&&& stt_server on_turn_detection_start
+[07:04:59.585] Nimittäin viivakamera.&&& stt_server on_turn_detection_stop
+[subtitle] Queued 2 subtitle chunk(s)
+[subtitle] Showing for 3.00s: That’s why, quite often when working with / production lines where the objects move at
+[07:05:00.795] Nimittäin viivakamera kuvaa yhdellä hetkellä.&&& stt_server on_turn_detection_start
+&&& stt_server on_turn_detection_stop
+&&& stt_server on_turn_detection_start
+[07:05:00.995] Nimittäin viivakamera kuvaa yhdellä hetkellä.&&& stt_server on_turn_detection_stop
+[07:05:01.412] Nimittäin viivakamera kuvaa yhdellä hetkellä yhdessä.&&& stt_server on_turn_detection_start
+&&& stt_server on_turn_detection_stop
+[07:05:01.614] Nimittäin viivakamera kuvaa yhdellä hetkellä yhden.&&& stt_server on_turn_detection_start
+[07:05:01.822] Nimittäin viivakamera kuvaa yhdellä hetkellä yhden.&&& stt_server on_turn_detection_stop
+[07:05:02.703] Nimittäin viivakamera kuvaa yhdellä hetkellä yhden viivan.&&& stt_server on_turn_detection_start
+[subtitle] Showing for 2.95s: high speed, we use a line-scan / camera to capture the image.
+[07:05:02.914] Nimittäin viivakamera kuvaa yhdellä hetkellä yhden viivan&&& stt_server on_turn_detection_stop
+[07:05:03.431] Sentence: Nimittäin viivakamera kuvaa yhdellä hetkellä yhden viivan.
+[translator] FI Sentence detected: Nimittäin viivakamera kuvaa yhdellä hetkellä yhden viivan.
+EN Sentence: Specifically, a line-scan camera captures one line at a time.
+
+
+[07:05:04.586] Ja tota noin...&&& stt_server on_turn_detection_start
+[subtitle] Queued 1 subtitle chunk(s)
+[07:05:04.753] Ja noin niin.&&& stt_server on_turn_detection_stop
+[subtitle] Showing for 3.00s: Specifically, a line-scan camera / captures one line at a time.
+[07:05:06.520] Ja sillä hetkellä sitten...&&& stt_server on_turn_detection_start
+&&& stt_server on_turn_detection_stop
+[07:05:07.444] Sillä hetkellä se yksi viimeinen...&&& stt_server on_turn_detection_start
+[07:05:07.639] Sillä hetkellä se yksi viiva...&&& stt_server on_turn_detection_stop
+[07:05:08.323] Sentence: Sillä hetkellä se yksi viiva...
+[translator] FI Sentence detected: Sillä hetkellä se yksi viiva...
+EN Sentence: At that moment, that single line...
+
+
+[subtitle] Queued 1 subtitle chunk(s)
+[subtitle] Showing for 1.75s: At that moment, that single line...
+[07:05:09.746] Kuvataan.&&& stt_server on_turn_detection_start
+[07:05:09.843] Kuvataan.&&& stt_server on_turn_detection_stop
+[07:05:10.036] Kuvataan.&&& stt_server on_turn_detection_start
+[07:05:10.139] Kuvataan.&&& stt_server on_turn_detection_stop
+[07:05:13.127] Kuvataan ja sitten tietokoneella me yhdistetään ne peräkkäin eli kun me synkronoimme.&&& stt_server on_turn_detection_start
+[07:05:13.426] Kuvataan ja sitten tietokoneella me yhdistetään ne peräkkäin eli kun me synkronoidaan.&&& stt_server on_turn_detection_stop
+&&& stt_server on_turn_detection_start
+&&& stt_server on_turn_detection_stop
+[07:05:14.339] Kuvataan ja sitten tietokoneella me yhdistetään ne peräkkäin eli kun me synkronoidaan se&&& stt_server on_turn_detection_start
+&&& stt_server on_turn_detection_stop
+[07:05:14.651] Kuvataan ja sitten tietokoneella me yhdistetään ne peräkkäin eli kun me synkronoidaan se k[07:05:14.972] Kuvataan ja sitten tietokoneella me yhdistetään ne peräkkäin eli kun me synkronoidaan se k[07:05:15.281] Kuvataan ja sitten tietokoneella me yhdistetään ne peräkkäin eli me synkronoidaan se kamera kuvausnotto.&&& stt_server on_turn_detection_start
+[07:05:15.581] Kuvataan ja sitten tietokoneella me yhdistetään ne peräkkäin eli me synkronoidaan se kamera kuvausnopeus.&&& stt_server on_turn_detection_stop
+[07:05:16.238] Kuvataan ja sitten tietokoneella me yhdistetään ne peräkkäin eli me synkronoidaan se kamer[07:05:16.596] Kuvataan ja sitten tietokoneella me yhdistetään ne peräkkäin eli kun me synkronoidaan se k[07:05:16.986] Kuvataan ja sitten tietokoneella me yhdistetään ne peräkkäin eli kun me synkronoidaan se k[07:05:17.320] Kuvataan ja sitten tietokoneella me yhdistetään ne peräkkäin eli me synkronoidaan se kamer[07:05:17.720] Kuvataan ja sitten tietokoneella me yhdistetään ne peräkkäin eli kun me synkronoidaan se kamera kuvausnopeus ja nyt esimerkiksi tässä tapauksessa&&& stt_server on_turn_detection_start
+[07:05:18.139] Kuvataan ja sitten tietokoneella me yhdistetään ne peräkkäin eli me synkronoidaan se kamera kuvausnopeus ja nyt esimerkiksi tässä tapauksessa meidän kuljettajien&&& stt_server on_turn_detection_stop
+[07:05:18.676] Kuvataan ja sitten tietokoneella me yhdistetään ne peräkkäin eli kun me synkronoidaan se k[07:05:19.068] Kuvataan ja sitten tietokoneella me yhdistetään ne peräkkäin eli me synkronoidaan se kameran kuvausnopeus ja nyt esimerkiksi tässä tapauksessa meidän kuljettimen liikenne.&&& stt_server on_turn_detection_start
+[07:05:19.472] Kuvataan ja sitten tietokoneella me yhdistetään ne peräkkäin eli me synkronoidaan se kameran kuvausnopeus ja nyt esimerkiksi tässä tapauksessa meidän kuljettimen liikennopeus.&&& stt_server on_turn_detection_stop
+[07:05:20.319] Kuvataan ja sitten tietokoneella me yhdistetään ne peräkkäin eli me synkronoidaan se kameran kuvausnopeus ja nyt esimerkiksi tässä tapauksessa meidän kuljettimen liikennopeus.&&& stt_server on_turn_detection_start
+&&& stt_server on_turn_detection_stop
+[07:05:20.786] Kuvataan ja sitten tietokoneella me yhdistetään ne peräkkäin eli kun me synkronoidaan se kameran kuvausnopeus ja nyt esimerkiksi tässä tapauksessa meidän kuljettimen liikennopeus niin me saadaan&&& stt_server on_turn_detection_start
+&&& stt_server on_turn_detection_stop
+[07:05:21.286] Kuvataan ja sitten tietokoneella me yhdistetään ne peräkkäin eli kun me synkronoidaan se k[07:05:21.795] Kuvataan ja sitten tietokoneella me yhdistetään ne peräkkäin eli kun me synkronoidaan se kameran kuvausnopeus ja nyt esimerkiksi tässä tapauksessa meidän kuljettimen liikennopeus niin me saadaan ottaa&&& stt_server on_turn_detection_start
+[07:05:22.303] Kuvataan ja sitten tietokoneella me yhdistetään ne peräkkäin eli kun me synkronoidaan se kameran kuvausnopeus ja nyt esimerkiksi tässä tapauksessa meidän kuljettimen liikennopeus niin me saadaan otettu&&& stt_server on_turn_detection_stop
+[07:05:22.885] Kuvataan ja sitten tietokoneella me yhdistetään ne peräkkäin eli kun me synkronoidaan se kameran kuvausnopeus ja nyt esimerkiksi tässä tapauksessa meidän kuljettimen liikennopeus niin me saadaan otettu kuvia&&& stt_server on_turn_detection_start
+&&& stt_server on_turn_detection_stop
+[07:05:23.422] Kuvataan ja sitten tietokoneella me yhdistetään ne peräkkäin eli kun me synkronoidaan se kameran kuvausnopeus ja nyt esimerkiksi tässä tapauksessa meidän kuljettimen liikennopeus niin me saadaan [07:05:23.943] Kuvataan ja sitten tietokoneella me yhdistetään ne peräkkäin eli kun me synkronoidaan se kameran kuvausnopeus ja nyt esimerkiksi tässä tapauksessa meidän kuljettimen liikennopeus niin me saadaan [07:05:24.451] Kuvataan ja sitten tietokoneella me yhdistetään ne peräkkäin eli kun me synkronoidaan se kameran kuvausnopeus ja nyt esimerkiksi tässä tapauksessa meidän kuljettimen liikennopeus niin me saadaan [07:05:24.969] Kuvataan ja sitten tietokoneella me yhdistetään ne peräkkäin eli kun me synkronoidaan se kameran kuvausnopeus ja nyt esimerkiksi tässä tapauksessa meidän kuljettimen liikennopeus, niin me saadaan[07:05:25.534] Kuvataan ja sitten tietokoneella me yhdistetään ne peräkkäin eli kun me synkronoidaan se kameran kuvausnopeus ja nyt esimerkiksi tässä tapauksessa meidän kuljettimen liikennopeus, niin me saadaan otettu kuvia sopivin välein niin, että ihan kaikki kohdat&&& stt_server on_turn_detection_start
+&&& stt_server on_turn_detection_stop
+&&& stt_server on_turn_detection_start
+&&& stt_server on_turn_detection_stop
+[07:05:26.104] Kuvataan ja sitten tietokoneella me yhdistetään ne peräkkäin eli kun me synkronoidaan se kameran kuvausnopeus ja nyt esimerkiksi tässä tapauksessa meidän kuljettimen liikennopeus, niin me saadaan otettu kuvia sopivin välein niin, että ihan kaikki kohdat siitä kuljettaessa&&& stt_server on_turn_detection_start
+&&& stt_server on_turn_detection_stop
+[07:05:26.700] Kuvataan ja sitten tietokoneella me yhdistetään ne peräkkäin eli kun me synkronoidaan se kameran kuvausnopeus ja nyt esimerkiksi tässä tapauksessa meidän kuljettimen liikennopeus, niin me saadaan otettu kuvia sopivin välein niin, että ihan kaikki kohdat siitä kuljettimen tulevat&&& stt_server on_turn_detection_start
+&&& stt_server on_turn_detection_stop
+[07:05:27.503] Kuvataan ja sitten tietokoneella me yhdistetään ne peräkkäin eli kun me synkronoidaan se kameran kuvausnopeus ja nyt esimerkiksi tässä tapauksessa meidän kuljettimen liikennopeus, niin me saadaan[07:05:28.192] Kuvataan ja sitten tietokoneella me yhdistetään ne peräkkäin eli kun me synkronoidaan se kameran kuvausnopeus ja nyt esimerkiksi tässä tapauksessa meidän kuljettimen liikennopeus, niin me saadaan otettu kuvia sopivin välein niin, että ihan kaikki kohdat siitä kuljettimen tulee kuvattua, joka ei ole&&& stt_server on_turn_detection_start
+[07:05:28.844] Kuvataan ja sitten tietokoneella me yhdistetään ne peräkkäin eli kun me synkronoidaan se kameran kuvausnopeus ja nyt esimerkiksi tässä tapauksessa meidän kuljettimen liikennopeus, niin me saadaan otettu kuvia sopivin välein niin, että ihan kaikki kohdat siitä kuljettimen tulee kuvattua, joka ikinen kappale&&& stt_server on_turn_detection_stop
+[07:05:29.684] Sentence: Kuvataan ja sitten tietokoneella me yhdistetään ne peräkkäin eli kun me synkronoidaan se kameran kuvausnopeus ja nyt esimerkiksi tässä tapauksessa meidän kuljettimen liikennopeus, niin me saadaan otettu kuvia sopivin välein niin, että ihan kaikki kohdat siitä kuljettimen tulee kuvattua, joka ikinen kappale tulee kuvattua.
+[translator] FI Sentence detected: Kuvataan ja sitten tietokoneella me yhdistetään ne peräkkäin eli kun me synkronoidaan se kameran kuvausnopeus ja nyt esimerkiksi tässä tapauksessa meidän kuljettimen liikennopeus, niin me saadaan otettu kuvia sopivin välein niin, että ihan kaikki kohdat siitä kuljettimen tulee kuvattua, joka ikinen kappale tulee kuvattua.
+EN Sentence: The image is captured, and then a computer combines these lines sequentially. By synchronizing the camera's frame rate with, for example, the conveyor speed in this case, we can capture images at appropriate intervals so that every point on the conveyor and every single object is imaged.
+
+
+[07:05:30.859] Tää on ero...&&& stt_server on_turn_detection_start
+&&& stt_server on_turn_detection_stop
+[07:05:31.057] Tää on ero.&&& stt_server on_turn_detection_start
+&&& stt_server on_turn_detection_stop
+[07:05:32.334] Tämä ero yksinkertaisemmin laittaa.&&& stt_server on_turn_detection_start
+[07:05:32.627] Tämä ero on yksinkertaisemmin laaja.&&& stt_server on_turn_detection_stop
+&&& stt_server on_turn_detection_start
+[subtitle] Queued 4 subtitle chunk(s)
+[subtitle] Showing for 3.00s: The image is captured, and then a computer / combines these lines sequentially.
+[07:05:33.325] Tämä ero yksinkertaisemmin laadu.&&& stt_server on_turn_detection_stop
+[07:05:34.712] Tämä ero yksinkertaisemmillaan on matriisikampi.&&& stt_server on_turn_detection_start
+[07:05:34.979] Tämä ero yksinkertaisemmillaan on matriisikameralla.&&& stt_server on_turn_detection_stop
+[subtitle] Showing for 2.95s: By synchronizing the camera's / frame rate with, for example,
+[07:05:36.319] Tämä ero yksinkertaisimmillaan on matriisikameran ja viivakameran.&&& stt_server on_turn_detection_start
+[07:05:36.629] Tämä ero yksinkertaisemmillaan on matriisikameran ja viivakameran välillä.&&& stt_server on_turn_detection_stop
+[07:05:37.217] Sentence: Tämä ero yksinkertaisemmillaan on matriisikameran ja viivakameran välillä.
+[translator] FI Sentence detected: Tämä ero yksinkertaisemmillaan on matriisikameran ja viivakameran välillä.
+EN Sentence: This difference, in its simplest form, is between a matrix camera and a line-scan camera.
+
+
+[subtitle] Queued 2 subtitle chunk(s)
+[subtitle] Showing for 3.00s: the conveyor speed in this case, we can / capture images at appropriate intervals
+[07:05:40.469] Jos katsotaan sitä viivakampaa...&&& stt_server on_turn_detection_start
+[07:05:40.631] Jos katsotaan sitä viivakameraa...&&& stt_server on_turn_detection_stop
+[07:05:41.357] Jos katsotaan sitä viivakamerakuvaamista.&&& stt_server on_turn_detection_start
+[07:05:41.548] Jos katsotaan viivakamerakuvaamista...&&& stt_server on_turn_detection_stop
+&&& stt_server on_turn_detection_start
+[07:05:41.778] Jos katsotaan viivakamerakuvaamista.&&& stt_server on_turn_detection_stop
+[subtitle] Showing for 3.00s: so that every point on the conveyor / and every single object is imaged.
+[07:05:42.699] Jos katsotaan viivakamerakuvaamista ensin.&&& stt_server on_turn_detection_start
+[07:05:42.895] Jos katsotaan viivakamerakuvaamista ensin.&&& stt_server on_turn_detection_stop
+[subtitle] Showing for 3.00s: This difference, in its simplest form, / is between a matrix camera and a line-
+[07:05:45.719] Jos katsotaan viivakamerakuvaamista ensimmäistä, niin kuten sanoin viivakameralla&&& stt_server on_turn_detection_start
+[07:05:46.024] Jos katsotaan viivakamera kuvaamista ensimmäistä, niin viivakameralla saadaan&&& stt_server on_turn_detection_stop
+&&& stt_server on_turn_detection_start
+[07:05:46.347] Jos katsotaan viivakamerakuvaamista ensimmäistä, niin viivakameralla saadaan kuvattua&&& stt_server on_turn_detection_stop
+[07:05:46.825] Jos katsotaan viivakamera kuvaamista ensimmäistä, niin viivakameralla saadaan kuvattua yhden.&&& stt_server on_turn_detection_start
+[07:05:47.140] Jos katsotaan viivakamerakuvaamista ensimmäistä, niin viivakameralla saadaan kuvattua yksi.&&& stt_server on_turn_detection_stop
+&&& stt_server on_turn_detection_start
+[07:05:47.581] Jos katsotaan viivakamera kuvaamista ensimmäistä, niin viivakameralla saadaan kuvattua yksi viiva.&&& stt_server on_turn_detection_stop
+[07:05:48.198] Sentence: Jos katsotaan viivakamerakuvaamista ensimmäistä, niin viivakameralla saadaan kuvattua yksi viiva.
+[translator] FI Sentence detected: Jos katsotaan viivakamerakuvaamista ensimmäistä, niin viivakameralla saadaan kuvattua yksi viiva.
+[subtitle] Showing for 1.00s: scan camera.
+EN Sentence: If we look at line-scan imaging first, a line-scan camera captures one line.
+
+
+[subtitle] Queued 1 subtitle chunk(s)
+[subtitle] Showing for 3.00s: If we look at line-scan imaging first, / a line-scan camera captures one line.
+[07:05:54.313] Periaatteessa meillä voi olla viivakameroita, varsinkin jos me otetaan väriviiva.&&& stt_server on_turn_detection_start
+[07:05:54.630] Periaatteessa meillä voi olla sellaisia viivakameroita, varsinkin jos me otetaan väriviivakameroita.&&& stt_server on_turn_detection_stop
+[07:05:55.446] Periaatteessa meillä voi olla sellaisia viivakameroita, varsinkin jos me otetaan väriviiva[07:05:56.033] Periaatteessa meillä voi olla sellaisia viivakameroita, varsinkin jos me otetaan väriviivakamero.&&& stt_server on_turn_detection_start
+[07:05:56.333] Periaatteessa meillä voi olla sellaisia viivakameroita, varsinkin jos me otetaan väriviivakamero.&&& stt_server on_turn_detection_stop
+[07:05:56.708] Periaatteessa meillä voi olla sellaisia viivakameroita, varsinkin jos me otetaan väriviiva[07:05:57.032] Periaatteessa meillä voi olla sellaisia viivakameroita, varsinkin jos me otetaan väriviivakamero.&&& stt_server on_turn_detection_start
+&&& stt_server on_turn_detection_stop
+[07:05:57.364] Periaatteessa meillä voi olla sellaisia viivakameroita, varsinkin jos me otetaan väriviiva[07:05:57.685] Periaatteessa meillä voi olla sellaisia viivakameroita, varsinkin jos me otetaan väriviivakamero.&&& stt_server on_turn_detection_start
+&&& stt_server on_turn_detection_stop
+[07:05:58.032] Periaatteessa meillä voi olla sellaisia viivakameroita, varsinkin jos me otetaan väriviiva[07:05:58.409] Periaatteessa meillä voi olla sellaisia viivakameroita, varsinkin jos me otetaan väriviiva[07:05:58.799] Periaatteessa meillä voi olla sellaisia viivakameroita, varsinkin jos me otetaan väriviiva[07:05:59.251] Periaatteessa meillä voi olla sellaisia viivakameroita, varsinkin jos me otetaan väriviiva[07:05:59.655] Periaatteessa meillä voi olla sellaisia viivakameroita, varsinkin jos me otetaan väriviiva[07:06:00.055] Periaatteessa meillä voi olla sellaisia viivakameroita, varsinkin jos me otetaan väriviivakamero. Silloin meillä voi olla vaikkapa kaksi tai kolme väriviivakameroista.&&& stt_server on_turn_detection_start
+[07:06:00.464] Periaatteessa meillä voi olla sellaisia viivakameroita, varsinkin jos me otetaan väriviivakamero. Silloin meillä voi olla vaikkapa kaksi tai kolme, usein väriviivakameras kolme.&&& stt_server on_turn_detection_stop
+[07:06:01.093] Periaatteessa meillä voi olla sellaisia viivakameroita, varsinkin jos me otetaan väriviiva[07:06:01.601] Periaatteessa meillä voi olla sellaisia viivakameroita, varsinkin jos me otetaan väriviivakamero, niin silloin meillä voi olla vaikkapa kaksi tai kolme, usein väriviivakamerassa kolme eri viivaka[07:06:02.007] Periaatteessa meillä voi olla semmoisia viivakameroita, varsinkin jos me otetaan väriviivakamero. Silloin meillä voi olla vaikkapa kaksi tai kolme, usein väriviivakamerassa kolme erillistä.&&& stt_server on_turn_detection_start
+[07:06:02.477] Periaatteessa meillä voi olla sellaisia viivakameroita, varsinkin jos me otetaan väriviivakamero, niin silloin meillä voi olla vaikkapa kaksi tai kolme, usein väriviivakamerassa kolme erillistä&&& stt_server on_turn_detection_stop
+[07:06:03.349] Periaatteessa meillä voi olla semmoisia viivakameroita, varsinkin jos me otetaan väriviivakamero. Silloin meillä voi olla vaikkapa kaksi tai kolme, usein väriviivakamerassa kolme erillistä viivak[07:06:03.799] Periaatteessa meillä voi olla sellaisia viivakameroita, varsinkin jos me otetaan väriviivakamero. Silloin meillä voi olla vaikkapa kaksi tai kolme, usein väriviivakamerassa kolme erillistä viivaa[07:06:04.329] Periaatteessa meillä voi olla sellaisia viivakameroita, varsinkin jos otetaan väriviivakamero. Silloin meillä voi olla vaikkapa kaksi tai kolme, usein väriviivakamerassa kolme erillistä viivaa si[07:06:04.820] Periaatteessa meillä voi olla sellaisia viivakameroita, varsinkin jos otetaan väriviivakamero. Silloin meillä voi olla vaikkapa kaksi tai kolme, usein väriviivakamerassa kolme erillistä viivaa si[07:06:05.370] Periaatteessa meillä voi olla sellaisia viivakameroita, varsinkin jos me otetaan väriviivakamero, niin silloin meillä voi olla vaikkapa kaksi tai kolme, usein väriviivakamerassa kolme erillistä v[07:06:05.935] Periaatteessa meillä voi olla sellaisia viivakameroita, varsinkin jos me otetaan väriviivakamero, niin silloin meillä voi olla vaikkapa kaksi tai kolme, usein väriviivakamerassa kolme erillistä v[07:06:06.504] Periaatteessa meillä voi olla sellaisia viivakameroita, varsinkin jos me otetaan väriviivakamero, niin silloin meillä voi olla vaikkapa kaksi tai kolme, usein väriviivakamerassa kolme erillistä viivaa siinä peräkkäin, mutta siltikin se kuva on semmoinen hyvin viivaista.&&& stt_server on_turn_detection_start
+[07:06:07.248] Periaatteessa meillä voi olla sellaisia viivakameroita, varsinkin jos me otetaan väriviivakamera, niin silloin meillä voi olla vaikkapa kaksi tai kolme, usein väriviivakamerassa kolme erillistä viivaa siinä peräkkäin, mutta siltikin se kuva on sellainen hyvin viivamainen.&&& stt_server on_turn_detection_stop
+[07:06:07.550] Sentence: Periaatteessa meillä voi olla sellaisia viivakameroita, varsinkin jos otetaan väriviivakamero, niin silloin meillä voi olla vaikkapa kaksi tai kolme, usein väriviivakamerassa kolme erillistä viivaa siinä peräkkäin, mutta siltikin se kuva on sellainen hyvin viivamainen.
+[translator] FI Sentence detected: Periaatteessa meillä voi olla sellaisia viivakameroita, varsinkin jos otetaan väriviivakamero, niin silloin meillä voi olla vaikkapa kaksi tai kolme, usein väriviivakamerassa kolme erillistä viivaa siinä peräkkäin, mutta siltikin se kuva on sellainen hyvin viivamainen.
+EN Sentence: In principle, we can have such line-scan cameras, especially if we use a color line-scan camera. In that case, there might be two or three separate lines in sequence—often three in a color line-scan camera—but the resulting image is still very much line-based.
+
+
+[07:06:09.782] Ja viivokameralla...&&& stt_server on_turn_detection_start
+&&& stt_server on_turn_detection_stop
+[07:06:10.194] Ja viivokameralla oma...&&& stt_server on_turn_detection_start
+[07:06:10.394] Ja viivokameralla omat...&&& stt_server on_turn_detection_stop
+[subtitle] Queued 5 subtitle chunk(s)
+[subtitle] Showing for 3.00s: In principle, we can have such line-scan / cameras, especially if we use a color line-
+[07:06:10.873] Ja viivokameralla omat hyvät...&&& stt_server on_turn_detection_start
+&&& stt_server on_turn_detection_stop
+[07:06:12.931] Ja viivokameralla on omat hyvät käyttökohteensa, joihin sitä erityisesti...&&& stt_server on_turn_detection_start
+[07:06:13.203] Ja viivokameralla on omat hyvät käyttökohteensa, joihin sitä erityisesti...&&& stt_server on_turn_detection_stop
+&&& stt_server on_turn_detection_start
+[07:06:13.529] Ja viivokameralla on omat hyvät käyttökohteensa, joihin sitä erityisesti kannattaa.&&& stt_server on_turn_detection_stop
+&&& stt_server on_turn_detection_start
+&&& stt_server on_turn_detection_stop
+[subtitle] Showing for 1.00s: scan camera.
+[07:06:13.838] Ja viivokameralla on omat hyvät käyttökohteensa, joihin sitä erityisesti kannattaa.&&& stt_server on_turn_detection_start
+&&& stt_server on_turn_detection_stop
+&&& stt_server on_turn_detection_start
+[07:06:14.128] Ja viivokameralla on omat hyvät käyttökohteensa, joihin sitä erityisesti kannattaa käyttää.&&& stt_server on_turn_detection_stop
+[subtitle] Showing for 3.00s: In that case, there might be two or / three separate lines in sequence—
+[07:06:14.464] Ja viivokameralla on omat hyvät käyttökohteensa, joihin sitä erityisesti kannattaa käyttää[07:06:14.746] Ja viivokameralla on omat hyvät käyttökohteensa, joihin sitä erityisesti kannattaa käyttää[07:06:15.042] Ja viivokameralla on omat hyvät käyttökohteensa, joihin sitä erityisesti kannattaa käyttää[07:06:15.338] Ja viivokameralla on omat hyvät käyttökohteensa, joihin sitä erityisesti kannattaa käyttää.&&& stt_server on_turn_detection_start
+[07:06:15.638] Ja viivokameralla on omat hyvät käyttökohteensa, joihin sitä erityisesti kannattaa käyttää.&&& stt_server on_turn_detection_stop
+[07:06:16.251] Sentence: Ja viivokameralla on omat hyvät käyttökohteensa, joihin sitä erityisesti kannattaa käyttää.
+[translator] FI Sentence detected: Ja viivokameralla on omat hyvät käyttökohteensa, joihin sitä erityisesti kannattaa käyttää.
+[subtitle] Showing for 2.00s: often three in a color line-scan camera—
+EN Sentence: And line-scan cameras have their own specific applications where they are particularly well-suited for use.
+
+
+[subtitle] Queued 2 subtitle chunk(s)
+[07:06:18.231] Tota noin niin.&&& stt_server on_turn_detection_start
+[07:06:18.339] Tota noin niin.&&& stt_server on_turn_detection_stop
+[07:06:19.539] Esille se, että...&&& stt_server on_turn_detection_start
+[07:06:19.740] Esille se, että...&&& stt_server on_turn_detection_stop
+[subtitle] Showing for 2.70s: but the resulting image is / still very much line-based.
+[07:06:20.226] Esille se, että jos me olemme&&& stt_server on_turn_detection_start
+[07:06:20.409] Esille se, että jos meillä on...&&& stt_server on_turn_detection_stop
+[subtitle] Showing for 3.00s: And line-scan cameras have their own / specific applications where they are
+[07:06:22.703] Esille se, että jos meillä on, varsinkin jos meillä on nopeasti...&&& stt_server on_turn_detection_start
+&&& stt_server on_turn_detection_stop
+[07:06:23.303] Esille se, että jos meillä on varsinkin nopeasti liikkuvia&&& stt_server on_turn_detection_start
+&&& stt_server on_turn_detection_stop
+[07:06:23.777] Esille se, että jos meillä on nopeasti liikkuvia kohteita,&&& stt_server on_turn_detection_start
+[07:06:24.021] Esille se, että jos meillä on, varsinkin jos meillä on nopeasti liikkuvia kohteita,&&& stt_server on_turn_detection_stop
+[07:06:24.550] Sentence: Varsinkin jos meillä on nopeasti liikkuvia kohteita.
+[translator] FI Sentence detected: Varsinkin jos meillä on nopeasti liikkuvia kohteita.
+[subtitle] Showing for 1.65s: particularly well-suited for use.
+EN Sentence: Especially when we have fast-moving objects.
+
+
+[07:06:25.859] Silloin ei kannata...&&& stt_server on_turn_detection_start
+&&& stt_server on_turn_detection_stop
+[subtitle] Queued 1 subtitle chunk(s)
+[07:06:26.982] Silloin kannattaa käyttää viivakameraa.&&& stt_server on_turn_detection_start
+[07:06:27.178] Silloin kannattaa käyttää viivakameraa.&&& stt_server on_turn_detection_stop
+[subtitle] Showing for 2.20s: Especially when we have / fast-moving objects.
+[07:06:29.635] Niin silloin kannattaa käyttää viivakameraa, koska me voidaan synkronoida se kamera kohdal[07:06:29.934] Niin silloin kannattaa käyttää viivakameraa, koska me voidaan synkronoida se kameran kuvau[07:06:30.245] Silloin kannattaa käyttää viivakameraa, koska me voidaan synkronoida kameran kuvausnopeutt[07:06:30.555] Silloin kannattaa käyttää viivakameraa, koska me voidaan synkronoida kameran kuvausnopeus.&&& stt_server on_turn_detection_start
+&&& stt_server on_turn_detection_stop
+[07:06:30.872] Silloin kannattaa käyttää viivakameraa, koska me voidaan synkronoida kameran kuvausnopeus.&&& stt_server on_turn_detection_start
+[07:06:31.169] Silloin kannattaa käyttää viivakameraa, koska voimme synkronoida kameran kuvausnopeus.&&& stt_server on_turn_detection_stop
+[07:06:31.562] Niin silloin kannattaa käyttää viivakameraa, koska me voidaan synkronoida se kameran kuvau[07:06:32.207] Silloin kannattaa käyttää viivakameraa, koska me voidaan synkronoida kameran kuvausnopeus [07:06:32.623] Niin silloin kannattaa käyttää viivakameraa, koska me voidaan synkronoida se kameran kuvau[07:06:33.007] Silloin kannattaa käyttää viivakameraa, koska me voidaan synkronoida se kameran kuvausnope[07:06:33.376] Silloin kannattaa käyttää viivakameraa, koska me voidaan synkronoida se kameran kuvausnope[07:06:33.759] Silloin kannattaa käyttää viivakameraa, koska me voidaan synkronoida se kameran kuvausnopeus ja sitten se kappaleiden liikennopeus tai kohteen liikennopeus.&&& stt_server on_turn_detection_start
+[07:06:34.160] Silloin kannattaa käyttää viivakameraa, koska me voidaan synkronoida se kameran kuvausnopeus ja sitten se kappaleiden liikennopeus tai kohteen liikennopeus.&&& stt_server on_turn_detection_stop
+[07:06:34.738] Silloin kannattaa käyttää viivakameraa, koska me voidaan synkronoida se kameran kuvausnope[07:06:35.190] Silloin kannattaa käyttää viivakameraa, koska me voidaan synkronoida se kameran kuvausnopeus ja sitten se kappaleiden liikennopeus tai kohteen liikennopeus, jolloin me saadaan&&& stt_server on_turn_detection_start
+&&& stt_server on_turn_detection_stop
+[07:06:35.843] Silloin kannattaa käyttää viivakameraa, koska me voidaan synkronoida se kameran kuvausnope[07:06:36.335] Silloin kannattaa käyttää viivakameraa, koska me voidaan synkronoida se kameran kuvausnopeus ja sitten se kappaleiden liikennopeus tai kohteen liikennopeus, jolloin me saadaan sellaista&&& stt_server on_turn_detection_start
+&&& stt_server on_turn_detection_stop
+[07:06:36.917] Silloin kannattaa käyttää viivakameraa, koska me voidaan synkronoida se kameran kuvausnopeus ja sitten se kappaleiden liikennopeus tai kohteen liikennopeus, jolloin me saadaan sellaista kuvaa.&&& stt_server on_turn_detection_start
+&&& stt_server on_turn_detection_stop
+[07:06:37.512] Silloin kannattaa käyttää viivakameraa, koska me voidaan synkronoida se kameran kuvausnopeus ja sitten se kappaleiden liikennopeus tai kohteen liikennopeus, jolloin me saadaan sitten sellaista kuvaa,&&& stt_server on_turn_detection_start
+[07:06:38.065] Silloin kannattaa käyttää viivakameraa, koska me voidaan synkronoida se kameran kuvausnopeus ja sitten se kappaleiden liikennopeus tai kohteen liikennopeus, jolloin me saadaan sitten sellaista kuvaa, että kun ne viivakameraat&&& stt_server on_turn_detection_stop
+[07:06:38.651] Silloin kannattaa käyttää viivakameraa, koska me voidaan synkronoida se kameran kuvausnopeus ja sitten se kappaleiden liikennopeus tai kohteen liikennopeus, jolloin me saadaan sitten sellaista ku[07:06:39.173] Silloin kannattaa käyttää viivakameraa, koska me voidaan synkronoida se kameran kuvausnopeus ja sitten se kappaleiden liikennopeus tai kohteen liikennopeus, jolloin me saadaan sitten sellaista ku[07:06:39.727] Silloin kannattaa käyttää viivakameraa, koska me voidaan synkronoida se kameran kuvausnopeus ja sitten se kappaleiden liikennopeus tai kohteen liikennopeus, jolloin me saadaan sitten sellaista ku[07:06:40.326] Silloin kannattaa käyttää viivakameraa, koska me voidaan synkronoida se kameran kuvausnopeus ja sitten se kappaleiden liikennopeus tai kohteen liikennopeus, jolloin me saadaan sitten sellaista ku[07:06:40.931] Silloin kannattaa käyttää viivakameraa, koska me voidaan synkronoida se kameran kuvausnopeus ja sitten se kappaleiden liikennopeus tai kohteen liikennopeus, jolloin me saadaan sitten sellaista kuvaa, että kun ne viivat, otetaan yksi viiva, toinen viiva, kolmas viiva.&&& stt_server on_turn_detection_start
+&&& stt_server on_turn_detection_stop
+[07:06:41.711] Silloin kannattaa käyttää viivakameraa, koska me voidaan synkronoida se kameran kuvausnopeus ja sitten se kappaleiden liikennopeus tai kohteen liikennopeus, jolloin me saadaan sitten sellaista kuvaa, että kun ne viivat, otetaan yksi viiva, toinen viiva, kolmas viiva, neljäs viiva, viiva, viiva.&&& stt_server on_turn_detection_start
+&&& stt_server on_turn_detection_stop
+[07:06:42.541] Niin silloin kannattaa käyttää viivakameraa, koska me voidaan synkronoida se kameran kuvausnopeus ja sitten se kappaleiden liikennopeus tai kohteen liikennopeus, jolloin me saadaan sitten sellaista kuvaa, että kun ne viivat, otetaan yksi viiva, toinen viiva, kolmas viiva, neljäs viiva, viides viiva,[07:06:43.233] Silloin meidän kannattaa käyttää viivakameraa, koska me voidaan synkronoida se kameran kuvausnopeus ja sitten se kappaleiden liikennopeus tai kohteen liikennopeus, jolloin me saadaan sitten sellaista kuvaa, että kun ne viivat, otetaan yksi viiva, toinen viiva, kolmas viiva, neljäs viiva, viides viiv[07:06:43.959] Silloin meidän kannattaa käyttää viivakameraa, koska me voidaan synkronoida se kameran kuvausnopeus ja sitten se kappaleiden liikennopeus tai kohteen liikennopeus, jolloin me saadaan sitten sellaista kuvaa, että kun ne viivat, otetaan yksi viiva, toinen viiva, kolmas viiva, neljäs viiva, viides viiva, kuudes viiva, ja kun ne laitetaan sitten tietoon,&&& stt_server on_turn_detection_start
+&&& stt_server on_turn_detection_stop
+[07:06:44.673] Niin silloin kannattaa käyttää viivakameraa, koska me voidaan synkronoida se kameran kuvausnopeus ja sitten se kappaleiden liikennopeus tai kohteen liikennopeus, jolloin me saadaan sitten sellaista kuvaa, että kun ne viivat, otetaan yksi viiva, toinen viiva, kolmas viiva, neljäs viiva, viides viiva, kuudes viiva, ja kun ne laitetaan sitten tietokoneelle peräkkäin,&&& stt_server on_turn_detection_start
+[07:06:45.386] Silloin kannattaa käyttää viivakameraa, koska me voidaan synkronoida se kameran kuvausnopeus ja sitten se kappaleiden liikennopeus tai kohteen liikennopeus, jolloin me saadaan sitten sellaista kuvaa, että kun ne viivat, otetaan yksi viiva, toinen viiva, kolmas viiva, neljäs viiva, viides viiva, kuudes viiva, ja kun ne laitetaan sitten tietokoneelle peräkkäin,&&& stt_server on_turn_detection_stop
+[07:06:46.673] Niin silloin kannattaa käyttää viivakameraa, koska me voidaan synkronoida se kameran kuvausnopeus ja sitten se kappaleiden liikennopeus tai kohteen liikennopeus, jolloin me saadaan sitten sellaista kuvaa, että kun ne viivat, otetaan yksi viiva, toinen viiva, kolmas viiva, neljäs viiva, viides viiva, kuudes viiva, ja kun ne laitetaan sitten tietokoneelle peräkkäin, niin me saadaan&&& stt_server on_turn_detection_start
+&&& stt_server on_turn_detection_stop
+&&& stt_server on_turn_detection_start
+[07:06:47.550] Niin silloin meidän kannattaa käyttää viivakameraa, koska me voidaan synkronoida se kameran kuvausnopeus ja sitten se kappaleiden liikennopeus tai kohteen liikennopeus, jolloin me saadaan sitten sellaista kuvaa, että kun ne viivat, otetaan yksi viiva, toinen viiva, kolmas viiva, neljäs viiva, viides viiva, kuudes viiva, ja kun ne laitetaan sitten tietokoneelle peräkkäin, niin me saadaan ihan oikean näköinen kuva.&&& stt_server on_turn_detection_stop
+&&& stt_server on_turn_detection_start
+&&& stt_server on_turn_detection_stop
+[07:06:49.630] Sentence: Niin silloin meidän kannattaa käyttää viivakameraa, koska me voidaan synkronoida se kameran kuvausnopeus ja sitten se kappaleiden liikennopeus tai kohteen liikennopeus, jolloin me saadaan sitten sellaista kuvaa, että kun ne viivat, otetaan yksi viiva, toinen viiva, kolmas viiva, neljäs viiva, viides viiva, kuudes viiva, ja kun ne laitetaan sitten tietokoneelle peräkkäin, niin me saadaan ihan oikean näköinen kuva sitten meidän kohteesta.
+[translator] FI Sentence detected: Niin silloin meidän kannattaa käyttää viivakameraa, koska me voidaan synkronoida se kameran kuvausnopeus ja sitten se kappaleiden liikennopeus tai kohteen liikennopeus, jolloin me saadaan sitten sellaista kuvaa, että kun ne viivat, otetaan yksi viiva, toinen viiva, kolmas viiva, neljäs viiva, viides viiva, kuudes viiva, ja kun ne laitetaan sitten tietokoneelle peräkkäin, niin me saadaan ihan oikean näköinen kuva sitten meidän kohteesta.
+EN Sentence: So in that case, it makes sense to use a line-scan camera because we can synchronize the camera's frame rate with the speed of the objects or the target. This way, when we capture one line after another—first line, second line, third line, fourth line, fifth line, sixth line—and then combine them sequentially on a computer, we get a perfectly natural-looking image of our subject.
+
+
+[subtitle] Queued 6 subtitle chunk(s)
+[subtitle] Showing for 1.84s: So in that case, it makes / sense to use a line-
+[subtitle] Showing for 3.00s: scan camera because we can synchronize the / camera's frame rate with the speed of the
+[subtitle] Showing for 1.00s: objects or the target.
+[subtitle] Showing for 3.00s: This way, when we capture one line after / another—first line, second line, third line,
+[subtitle] Showing for 3.00s: fourth line, fifth line, sixth line—and / then combine them sequentially on a computer,
+[subtitle] Showing for 2.80s: we get a perfectly natural-looking / image of our subject.
+[translator websocket] UI client disconnected
+Data client disconnected: received 1005 (no status received [internal]); then sent 1005 (no status received [internal])

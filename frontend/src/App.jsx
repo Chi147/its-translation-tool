@@ -35,12 +35,17 @@ export default function App() {
   const latestSubtitleRef = useRef("");
   const recentSubtitleChunksRef = useRef([]);
   const recentTranslationTextsRef = useRef([]);
+  const translationParagraphRef = useRef(null);
+  const translationRevealQueueRef = useRef([]);
+  const translationRevealTimerRef = useRef(null);
 
   const [activeView, setActiveView] = useState("live");
   const [realtimeText, setRealtimeText] = useState("");
   const [finalSentences, setFinalSentences] = useState([]);
   const [latestTranslation, setLatestTranslation] = useState("");
   const [translationHistory, setTranslationHistory] = useState([]);
+  const [translationChunks, setTranslationChunks] = useState([]);
+  const [latestTranslationChunkId, setLatestTranslationChunkId] = useState(null);
 
   const [translationMeta, setTranslationMeta] = useState({
     sourceLanguage: "",
@@ -104,6 +109,25 @@ export default function App() {
     fetchControllerStatus();
   }, []);
 
+  const REVEAL_WORD_GROUP_SIZE = 4;
+  const MIN_REVEAL_DELAY_MS = 420;
+  const MAX_REVEAL_DELAY_MS = 950;
+
+  const clearTranslationRevealQueue = () => {
+    if (translationRevealTimerRef.current) {
+      clearTimeout(translationRevealTimerRef.current);
+      translationRevealTimerRef.current = null;
+    }
+
+    translationRevealQueueRef.current = [];
+  };
+
+  useEffect(() => {
+    return () => {
+      clearTranslationRevealQueue();
+    };
+  }, []);
+
   useEffect(() => {
     if (!isRecording) return;
 
@@ -113,6 +137,13 @@ export default function App() {
 
     return () => clearInterval(interval);
   }, [isRecording]);
+
+  useEffect(() => {
+    if (translationParagraphRef.current) {
+      translationParagraphRef.current.scrollTop =
+        translationParagraphRef.current.scrollHeight;
+    }
+  }, [translationChunks]);
 
   const permitAudio = async () => {
     try {
@@ -233,6 +264,146 @@ export default function App() {
     ].slice(0, limit);
   };
 
+  const endsSentence = (text = "") => /[.!?]\s*$/.test(text.trim());
+
+  const splitIntoSentencePieces = (text = "") => {
+    const matches = text.match(/[^.!?]+[.!?]+|[^.!?]+$/g);
+
+    return (matches || [])
+      .map((part) => part.trim())
+      .filter(Boolean);
+  };
+
+  const splitIntoReadablePieces = (text = "") => {
+    const sentencePieces = splitIntoSentencePieces(text);
+    const readablePieces = [];
+
+    for (const sentencePiece of sentencePieces) {
+      const words = sentencePiece.split(/\s+/).filter(Boolean);
+
+      if (words.length <= REVEAL_WORD_GROUP_SIZE + 1) {
+        readablePieces.push(sentencePiece);
+        continue;
+      }
+
+      for (let i = 0; i < words.length; i += REVEAL_WORD_GROUP_SIZE) {
+        readablePieces.push(words.slice(i, i + REVEAL_WORD_GROUP_SIZE).join(" "));
+      }
+    }
+
+    return readablePieces;
+  };
+
+  const capitalizeFirstAlpha = (text = "") =>
+    text.replace(/^(\s*)([a-z])/, (_, spaces, letter) => {
+      return `${spaces}${letter.toUpperCase()}`;
+    });
+
+  const capitalizeAfterSentenceBreaks = (text = "") =>
+    text.replace(/([.!?]\s+)([a-z])/g, (_, prefix, letter) => {
+      return `${prefix}${letter.toUpperCase()}`;
+    });
+
+  const formatDisplayChunk = (text = "", previousText = "") => {
+    let formatted = capitalizeAfterSentenceBreaks(text.trim());
+
+    if (!previousText || endsSentence(previousText)) {
+      formatted = capitalizeFirstAlpha(formatted);
+    }
+
+    return formatted;
+  };
+
+  const appendTranslationChunk = (text) => {
+    const cleanText = text?.trim();
+
+    if (!cleanText) return;
+
+    const pieces = splitIntoSentencePieces(cleanText);
+    const now = Date.now();
+
+    setTranslationChunks((prev) => {
+      const next = [...prev];
+
+      let sentenceId = 0;
+
+      if (next.length > 0) {
+        const lastChunk = next[next.length - 1];
+        sentenceId = lastChunk.sentenceId;
+
+        if (endsSentence(lastChunk.text)) {
+          sentenceId += 1;
+        }
+      }
+
+      let newestId = null;
+
+      for (const piece of pieces) {
+        const previousText = next.length > 0 ? next[next.length - 1].text : "";
+        const formattedPiece = formatDisplayChunk(piece, previousText);
+
+        if (!formattedPiece) continue;
+
+        const id = `${now}-${Math.random().toString(36).slice(2)}`;
+
+        next.push({
+          id,
+          text: formattedPiece,
+          sentenceId,
+          createdAt: now,
+        });
+
+        newestId = id;
+
+        if (endsSentence(formattedPiece)) {
+          sentenceId += 1;
+        }
+      }
+
+      if (newestId) {
+        setLatestTranslationChunkId(newestId);
+      }
+
+      // Keep enough history for a paragraph, but avoid unlimited DOM growth.
+      return next.slice(-180);
+    });
+  };
+
+  const getRevealDelayMs = (piece = "") => {
+    const wordCount = piece.split(/\s+/).filter(Boolean).length;
+    const delay = wordCount * 170;
+
+    return Math.max(MIN_REVEAL_DELAY_MS, Math.min(MAX_REVEAL_DELAY_MS, delay));
+  };
+
+  const scheduleNextQueuedTranslation = () => {
+    if (translationRevealTimerRef.current) return;
+    if (translationRevealQueueRef.current.length === 0) return;
+
+    const nextPiece = translationRevealQueueRef.current.shift();
+
+    appendTranslationChunk(nextPiece);
+    setLatestTranslation(nextPiece);
+
+    translationRevealTimerRef.current = setTimeout(() => {
+      translationRevealTimerRef.current = null;
+      scheduleNextQueuedTranslation();
+    }, getRevealDelayMs(nextPiece));
+  };
+
+  const queueTranslationChunk = (text) => {
+    const cleanText = text?.trim();
+
+    if (!cleanText) return;
+
+    const readablePieces = splitIntoReadablePieces(cleanText);
+
+    if (readablePieces.length === 0) return;
+
+    translationRevealQueueRef.current.push(...readablePieces);
+    scheduleNextQueuedTranslation();
+  };
+
   const addTranslation = (text) => {
     const cleanText = text?.trim();
 
@@ -254,6 +425,9 @@ export default function App() {
 
     latestTranslationRef.current = cleanText;
     rememberRecent(recentTranslationTextsRef, cleanText, 12);
+
+    queueTranslationChunk(cleanText);
+    setLatestTranslation(cleanText);
 
     setTranslationHistory((prev) => {
       const filtered = prev.filter((item) => !hasSimilarMeaning(cleanText, item));
@@ -387,6 +561,9 @@ export default function App() {
       setFinalSentences([]);
       setLatestTranslation("");
       setTranslationHistory([]);
+      clearTranslationRevealQueue();
+      setTranslationChunks([]);
+      setLatestTranslationChunkId(null);
 
       setTranslationMeta({
         sourceLanguage: "",
@@ -484,6 +661,9 @@ export default function App() {
     setFinalSentences([]);
     setLatestTranslation("");
     setTranslationHistory([]);
+    clearTranslationRevealQueue();
+    setTranslationChunks([]);
+    setLatestTranslationChunkId(null);
     setTranslationMeta({
       sourceLanguage: "",
       targetLanguage: "",
@@ -506,6 +686,11 @@ export default function App() {
       alert("Copy failed.");
     }
   };
+
+  const currentTranslationSentenceId =
+    translationChunks.length > 0
+      ? translationChunks[translationChunks.length - 1].sentenceId
+      : 0;
 
   return (
     <main className="app">
@@ -622,34 +807,40 @@ export default function App() {
               </button>
             </div>
 
-            <div className="subtitle-layout">
-              <div className="live-block">
-                <p className="section-label">Latest Translation</p>
+            <div className="subtitle-layout translation-live-layout">
+              <div className="live-block translation-live-block">
+                <p className="section-label">Live Translation Paragraph</p>
 
-                <div className="latest-translation-card">
-                  {latestTranslation || (
-                    <span className="placeholder">
-                    </span>
-                  )}
-                </div>
-              </div>
+                <div
+                  className="translation-paragraph-card"
+                  ref={translationParagraphRef}
+                >
+                  {translationChunks.length > 0 ? (
+                    translationChunks.map((chunk) => {
+                      const isOld = chunk.sentenceId < currentTranslationSentenceId;
+                      const isLatest = chunk.id === latestTranslationChunkId;
 
-              <div className="history-block">
-                <p className="section-label">Previous Translations</p>
+                      let className = "translation-chunk";
 
-                <div className="sentence-list">
-                  {translationHistory.length > 0 ? (
-                    translationHistory.map((sentence, index) => (
-                      <div
-                        className="sentence-item translation-item"
-                        key={`${sentence}-${index}`}
-                      >
-                        {sentence}
-                      </div>
-                    ))
+                      if (isOld) {
+                        className += " old-translation";
+                      } else {
+                        className += " current-translation";
+                      }
+
+                      if (isLatest) {
+                        className += " latest-translation-chunk";
+                      }
+
+                      return (
+                        <span className={className} key={chunk.id}>
+                          {chunk.text + " "}
+                        </span>
+                      );
+                    })
                   ) : (
                     <span className="placeholder">
-                      Older translations will appear here...
+                      Translation will build here as a paragraph...
                     </span>
                   )}
                 </div>
