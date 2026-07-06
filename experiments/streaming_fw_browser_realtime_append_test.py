@@ -1,5 +1,7 @@
 import time
 import re
+from pathlib import Path
+from datetime import datetime
 import numpy as np
 from faster_whisper import WhisperModel
 import json
@@ -35,25 +37,138 @@ SAFETY_DELAY = 0.9     # realtime mode: lower stability delay
 
 OLLAMA_URL = "http://localhost:11434/api/chat"
 QWEN_MODEL = "qwen3.6:27b"
-MAX_CONTEXT_PAIRS = 8
+MAX_CONTEXT_PAIRS = 4
 
 SUBTITLE_MAX_CHARS = 84
 
-MIN_SEGMENT_WORDS = 4
-LOOKAHEAD_WORDS = 1
+# Term memory is disabled for this test. Keep the helpers, but do not ask
+# Qwen to return terms while TERM_OUTPUT_MAX is 0.
+TERM_MEMORY_MAX = 8
+TERM_OUTPUT_MAX = 0
 
+# Medium committed chunks for Qwen.
+QWEN_MIN_CONTEXT_WORDS = 10
+QWEN_TARGET_CONTEXT_WORDS = 16
+QWEN_MAX_CONTEXT_WORDS = 32
+QWEN_MAX_WAIT_SEC = 2.0
 
-PHRASE_MIN_WORDS = 4
-PHRASE_MAX_WORDS = 6
-PHRASE_MAX_AGE_SEC = 1.2
+# Catch-up batching if Qwen falls behind.
+QWEN_CATCHUP_AGE_SEC = 6.0
+QWEN_CATCHUP_WORDS = 24
 
-CATCHUP_PENDING_AGE_SEC = 8.0
-CATCHUP_PENDING_WORDS = 14
-CATCHUP_MAX_WORDS = 12
+# These are different concepts:
+# - CONSUME_LOOKAHEAD_WORDS protects against consuming unstable ASR tails.
+# - QWEN_LOOKAHEAD_WORDS is extra Finnish context shown to Qwen, but not translated.
+CONSUME_LOOKAHEAD_WORDS = 1
+QWEN_LOOKAHEAD_WORDS = 0
 
 RECENT_AUDIO_SEC = 0.75
 MIN_RECENT_AUDIO_RMS = 0.008
 STARTUP_GREETING_GUARD_SEC = 10.0
+
+ASR_COMMIT_DELAY_SEC = 0.8
+ASR_UNSTABLE_TAIL_WORDS = 1
+ASR_OVERLAP_MAX_WORDS = 8
+FINAL_SILENCE_FLUSH_SEC = 1.2
+COMMIT_TIMESTAMP_TOLERANCE_SEC = 0.03
+
+# =========================
+# Per-test run logging
+# =========================
+# Each execution creates its own folder, so terminal scrollback/UI limits do not
+# make us lose the full Finnish/English transcript or timing data.
+SCRIPT_PATH = Path(__file__).resolve()
+TEST_RUNS_ROOT = SCRIPT_PATH.parent / "test_runs"
+RUN_STARTED_AT = datetime.now().strftime("%Y%m%d_%H%M%S")
+RUN_NAME = f"{RUN_STARTED_AT}_{SCRIPT_PATH.stem}"
+RUN_DIR = TEST_RUNS_ROOT / RUN_NAME
+RUN_LOG_PATH = RUN_DIR / "translation_session_log.txt"
+RUN_EVENTS_PATH = RUN_DIR / "events.jsonl"
+RUN_METADATA_PATH = RUN_DIR / "run_metadata.json"
+RUN_NOTES_PATH = RUN_DIR / "notes.md"
+RUN_LOG_LOCK = threading.Lock()
+
+
+def now_str() -> str:
+    return datetime.now().strftime("%Y-%m-%d %H:%M:%S.%f")[:-3]
+
+
+def init_test_run_folder():
+    RUN_DIR.mkdir(parents=True, exist_ok=True)
+
+    metadata = {
+        "started_at": datetime.now().isoformat(timespec="seconds"),
+        "script": str(SCRIPT_PATH),
+        "run_name": RUN_NAME,
+        "model_name": MODEL_NAME,
+        "language": LANGUAGE,
+        "qwen_model": QWEN_MODEL,
+        "step_sec": STEP_SEC,
+        "window_sec": WINDOW_SEC,
+        "safety_delay_sec": SAFETY_DELAY,
+        "asr_commit_delay_sec": ASR_COMMIT_DELAY_SEC,
+        "asr_unstable_tail_words": ASR_UNSTABLE_TAIL_WORDS,
+        "qwen_min_context_words": QWEN_MIN_CONTEXT_WORDS,
+        "qwen_max_context_words": QWEN_MAX_CONTEXT_WORDS,
+        "qwen_max_wait_sec": QWEN_MAX_WAIT_SEC,
+        "qwen_lookahead_words": QWEN_LOOKAHEAD_WORDS,
+        "subtitle_max_chars": SUBTITLE_MAX_CHARS,
+    }
+
+    RUN_METADATA_PATH.write_text(
+        json.dumps(metadata, ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
+
+    if not RUN_NOTES_PATH.exists():
+        RUN_NOTES_PATH.write_text(
+            "# Test notes\n\n"
+            f"Run: {RUN_NAME}\n\n"
+            "## What changed\n"
+            "- \n\n"
+            "## Audio/source\n"
+            "- \n\n"
+            "## Result\n"
+            "- Latency:\n"
+            "- Translation quality:\n"
+            "- Dropped chunks:\n"
+            "- Repetition:\n"
+            "- Problems noticed:\n\n"
+            "## Decision\n"
+            "- Keep / reject / modify:\n",
+            encoding="utf-8",
+        )
+
+    print(f"[test run folder] {RUN_DIR}", flush=True)
+    append_test_log("RUN_START", metadata=metadata)
+
+
+def append_test_log(event_type: str, **fields):
+    """
+    Write both a human-readable log and machine-readable JSONL event.
+
+    Important: call this only with real variables that exist at that point,
+    e.g. consumed_fi and translation_en inside apply_translation_result().
+    """
+    timestamp = now_str()
+
+    event = {
+        "ts": timestamp,
+        "event": event_type,
+        **fields,
+    }
+
+    with RUN_LOG_LOCK:
+        RUN_DIR.mkdir(parents=True, exist_ok=True)
+
+        with RUN_LOG_PATH.open("a", encoding="utf-8") as f:
+            f.write(f"[{timestamp}] {event_type}\n")
+            for key, value in fields.items():
+                f.write(f"{key}: {value}\n")
+            f.write("\n")
+
+        with RUN_EVENTS_PATH.open("a", encoding="utf-8") as f:
+            f.write(json.dumps(event, ensure_ascii=False, default=str) + "\n")
 
 
 def audio_rms(audio: np.ndarray) -> float:
@@ -67,6 +182,239 @@ def normalize_text_for_filter(text: str) -> str:
     words = re.findall(r"\w+", text.lower())
     return " ".join(words).strip()
 
+def format_recent_english_tail(
+    history_pairs,
+    current_subtitle_line: str = "",
+    max_chars: int = 420,
+) -> str:
+    """
+    Compact English flow context for Qwen.
+
+    This is different from term memory:
+    - term memory helps terminology
+    - English tail helps grammar and natural continuation
+    """
+
+    parts = []
+
+    for _fi, en in history_pairs[-3:]:
+        en = (en or "").strip()
+        if en:
+            parts.append(en)
+
+    current = (current_subtitle_line or "").strip()
+
+    if current and current != "(empty)":
+        if not parts or parts[-1] != current:
+            parts.append(current)
+
+    text = " ".join(parts).strip()
+
+    if not text:
+        return "(none)"
+
+    if len(text) > max_chars:
+        text = text[-max_chars:].strip()
+
+    return text
+
+def format_recent_finnish_tail(
+    history_pairs,
+    max_chars: int = 260,
+) -> str:
+    """
+    Compact Finnish source context for Qwen.
+
+    English tail helps output flow.
+    Finnish tail helps Qwen see whether the current chunk continues
+    an earlier Finnish clause.
+    """
+
+    parts = []
+
+    for fi, _en in history_pairs[-3:]:
+        fi = (fi or "").strip()
+        if fi:
+            parts.append(fi)
+
+    text = " ".join(parts).strip()
+
+    if not text:
+        return "(none)"
+
+    if len(text) > max_chars:
+        text = text[-max_chars:].strip()
+
+    return text
+
+
+def format_term_memory(term_memory: list[dict]) -> str:
+    if not term_memory:
+        return "(none)"
+
+    lines = []
+
+    for item in term_memory[-TERM_MEMORY_MAX:]:
+        fi = item.get("fi", "").strip()
+        en = item.get("en", "").strip()
+
+        if fi and en:
+            lines.append(f"- {fi} = {en}")
+
+    return "\n".join(lines) if lines else "(none)"
+
+
+def update_term_memory(
+    term_memory: list[dict],
+    new_terms,
+) -> list[dict]:
+    """
+    Keep a tiny rolling term memory from the current audio only.
+    This is not a preloaded glossary.
+    """
+
+    if not isinstance(new_terms, list):
+        return term_memory
+
+    updated = list(term_memory)
+
+    for item in new_terms[:TERM_OUTPUT_MAX]:
+        if not isinstance(item, dict):
+            continue
+
+        fi = str(item.get("fi", "")).strip()
+        en = str(item.get("en", "")).strip()
+
+        if not fi or not en:
+            continue
+
+        fi_norm = normalize_text_for_filter(fi)
+
+        if not fi_norm:
+            continue
+
+        # Avoid storing long phrases or random whole sentences.
+        if len(fi_norm.split()) > 5:
+            continue
+
+        existing_index = None
+
+        for i, old in enumerate(updated):
+            if normalize_text_for_filter(old.get("fi", "")) == fi_norm:
+                existing_index = i
+                break
+
+        new_entry = {
+            "fi": fi,
+            "en": en,
+        }
+
+        if existing_index is not None:
+            # Replace and move to end, so newer correction wins.
+            updated.pop(existing_index)
+
+        updated.append(new_entry)
+
+    return updated[-TERM_MEMORY_MAX:]
+
+def drop_committed_exact_overlap(
+    committed_words: list[str],
+    new_items: list[dict],
+    max_overlap: int = ASR_OVERLAP_MAX_WORDS,
+) -> list[dict]:
+    """
+    Remove exact repeated overlap between already committed source words
+    and the beginning of the new Whisper window.
+
+    Example:
+        committed tail: Kun lähdetään liikkeelle
+        new items:      liikkeelle miettimään näitä kameroita
+        -> drop duplicate "liikkeelle" only if it exactly overlaps.
+
+    No fuzzy matching. No glossary. No semantic cleanup.
+    """
+    if not committed_words or not new_items:
+        return new_items
+
+    committed_norm = [normalize_word(w) for w in committed_words]
+    new_norm = [normalize_word(item["word"]) for item in new_items]
+
+    max_k = min(max_overlap, len(committed_norm), len(new_norm))
+
+    for k in range(max_k, 0, -1):
+        if committed_norm[-k:] == new_norm[:k]:
+            dropped = detokenize([item["word"] for item in new_items[:k]])
+            print("[ASR_EXACT_OVERLAP_DROP]", dropped)
+            return new_items[k:]
+
+    return new_items
+
+def commit_ready_asr_words(
+    words: list[dict],
+    window_start_time: float,
+    current_audio_time: float,
+    last_committed_end_time: float,
+    committed_words: list[str],
+    force_final: bool = False,
+) -> tuple[list[str], float]:
+    """
+    Commit words from the latest Whisper window.
+
+    Normal mode:
+    - only words older than ASR_COMMIT_DELAY_SEC
+    - keep a short unstable tail uncommitted
+
+    Final mode:
+    - used after silence
+    - flush all ready words
+    """
+
+    commit_before_time = current_audio_time - ASR_COMMIT_DELAY_SEC
+
+    ready_items = []
+
+    for item in words:
+        word = item["word"].strip()
+
+        if not word:
+            continue
+
+        abs_start = window_start_time + float(item["start"])
+        abs_end = window_start_time + float(item["end"])
+
+        # Tiny tolerance prevents re-committing the same word when Whisper
+        # timestamp shifts slightly across windows.
+        if abs_end <= last_committed_end_time + COMMIT_TIMESTAMP_TOLERANCE_SEC:
+            continue
+
+        if abs_end > commit_before_time:
+            continue
+
+        ready_items.append({
+            "word": word,
+            "abs_start": abs_start,
+            "abs_end": abs_end,
+        })
+
+    ready_items = drop_committed_exact_overlap(
+        committed_words,
+        ready_items,
+    )
+
+    if not force_final and len(ready_items) > ASR_UNSTABLE_TAIL_WORDS:
+        ready_items = ready_items[:-ASR_UNSTABLE_TAIL_WORDS]
+    elif not force_final:
+        ready_items = []
+
+    if not ready_items:
+        return [], last_committed_end_time
+
+    new_words = [item["word"] for item in ready_items]
+    newest_end_time = ready_items[-1]["abs_end"]
+
+    committed_words.extend(new_words)
+
+    return new_words, newest_end_time
 
 def is_common_silence_hallucination(text: str) -> bool:
     clean = normalize_text_for_filter(text)
@@ -238,80 +586,6 @@ def normalize_word(word: str) -> str:
         .strip(".,!?;:()[]{}\"'")
     )
 
-def add_word_smart(committed_words, new_words, word: str) -> bool:
-    """
-    Add word to new_words, but if it is a correction/extension
-    of the previous word fragment, replace the old fragment instead.
-
-    Returns True if this is a new emitted word.
-    Returns False if it only corrected/replaced an old word.
-    """
-    clean_current = normalize_word(word)
-
-    if not clean_current:
-        return False
-
-    # Prefer comparing with new_words first, because current batch may contain:
-    # ["tarinank", "tarinankerront", "tarinankerrontaa"]
-    if new_words:
-        previous = new_words[-1]
-        clean_previous = normalize_word(previous)
-
-        # virall -> virallista
-        # tarinank -> tarinankerront
-        if (
-            len(clean_previous) >= 4
-            and clean_current.startswith(clean_previous)
-            and len(clean_current) > len(clean_previous)
-        ):
-            new_words[-1] = word
-            return False
-
-        # If current is shorter fragment of previous, skip it.
-        if (
-            len(clean_current) >= 4
-            and clean_previous.startswith(clean_current)
-            and len(clean_previous) > len(clean_current)
-        ):
-            return False
-
-        # Exact adjacent duplicate.
-        if clean_current == clean_previous:
-            return False
-
-        new_words.append(word)
-        return True
-
-    # If new_words is empty, compare with already committed last word.
-    if committed_words:
-        previous = committed_words[-1]
-        clean_previous = normalize_word(previous)
-
-        # Replace committed fragment with fuller corrected word.
-        # Example: committed last word "virall", new word "virallista"
-        if (
-            len(clean_previous) >= 4
-            and clean_current.startswith(clean_previous)
-            and len(clean_current) > len(clean_previous)
-        ):
-            committed_words[-1] = word
-            return False
-
-        # Skip shorter fragment.
-        if (
-            len(clean_current) >= 4
-            and clean_previous.startswith(clean_current)
-            and len(clean_previous) > len(clean_current)
-        ):
-            return False
-
-        # Exact adjacent duplicate.
-        if clean_current == clean_previous:
-            return False
-
-    new_words.append(word)
-    return True
-
 def is_repetition_hallucination(text: str) -> bool:
     """
     Skip obvious Whisper repetition loops like:
@@ -388,6 +662,41 @@ def detokenize(words) -> str:
     text = re.sub(r"\s+([.,!?;:])", r"\1", text)
     text = text.replace(" ...", "...")
     return text.strip()
+
+def build_provisional_lookahead_words(
+    last_words: list[dict],
+    last_window_start_time: float,
+    last_committed_end_time: float,
+    max_words: int,
+) -> list[str]:
+    """
+    Extract the latest uncommitted Whisper words as context only.
+
+    These words are NOT consumed and NOT displayed. They only help Qwen
+    avoid awkward grammar when the committed chunk is part of a longer clause.
+    """
+    if max_words <= 0 or not last_words:
+        return []
+
+    lookahead = []
+
+    for item in last_words:
+        word = str(item.get("word", "")).strip()
+
+        if not word:
+            continue
+
+        abs_end = last_window_start_time + float(item.get("end", 0.0))
+
+        if abs_end <= last_committed_end_time + COMMIT_TIMESTAMP_TOLERANCE_SEC:
+            continue
+
+        lookahead.append(word)
+
+        if len(lookahead) >= max_words:
+            break
+
+    return lookahead
 
 def count_prefix_words_for_consumed_fi(candidate_words, consume_fi: str):
     """
@@ -506,152 +815,6 @@ def patch_pending_punctuation_from_raw(
 
     return changed 
 
-def repair_pending_prefix_from_raw(
-    committed_words,
-    pending_start_word_index: int,
-    raw_text: str,
-    repair_state: dict,
-) -> bool:
-    """
-    Conservative repair for early ASR mistakes inside untranslated pending text.
-
-    This is intentionally cautious:
-    - It only repairs the untranslated pending source.
-    - It only repairs a short prefix before a stable anchor.
-    - The replacement prefix must contain a long word, usually a real term/name.
-      This blocks bad repairs like "Kun pankki" -> "Kaikki".
-    - The same repair candidate must appear in two consecutive raw windows.
-
-    Example good repair:
-        pending: siljenssi on tämän hetken suosikkisanoja
-        raw:     Resilienssi on tämän hetken suosikkisanoja
-
-    Example blocked repair:
-        pending: Kun pankki toimii...
-        raw:     Kaikki toimii...
-    """
-
-    def clear_candidate():
-        repair_state["key"] = None
-        repair_state["words"] = None
-
-    if not raw_text:
-        clear_candidate()
-        return False
-
-    if pending_start_word_index >= len(committed_words):
-        clear_candidate()
-        return False
-
-    raw_words = raw_text.split()
-    pending_words = committed_words[pending_start_word_index:]
-
-    if len(raw_words) < 4 or len(pending_words) < 4:
-        clear_candidate()
-        return False
-
-    raw_clean = [normalize_word(w) for w in raw_words]
-    pending_clean = [normalize_word(w) for w in pending_words]
-
-    MIN_ANCHOR = 3
-    MAX_PREFIX_SHIFT = 2
-
-    max_p_i = min(MAX_PREFIX_SHIFT, len(pending_clean) - MIN_ANCHOR)
-    max_r_i = min(MAX_PREFIX_SHIFT, len(raw_clean) - MIN_ANCHOR)
-
-    best_candidate = None
-
-    for p_i in range(max_p_i + 1):
-        for r_i in range(max_r_i + 1):
-            anchor_len = 0
-
-            while (
-                p_i + anchor_len < len(pending_clean)
-                and r_i + anchor_len < len(raw_clean)
-                and pending_clean[p_i + anchor_len] == raw_clean[r_i + anchor_len]
-            ):
-                anchor_len += 1
-
-            if anchor_len < MIN_ANCHOR:
-                continue
-
-            old_prefix_words = pending_words[:p_i]
-            new_prefix_words = raw_words[:r_i]
-
-            old_prefix = [normalize_word(w) for w in old_prefix_words]
-            new_prefix = [normalize_word(w) for w in new_prefix_words]
-
-            if old_prefix == new_prefix:
-                continue
-
-            # Do not allow deletion-only repairs.
-            if not new_prefix_words:
-                continue
-
-            # Conservative guard:
-            # Only allow prefix repair if the new prefix contains a long term/name.
-            # This allows "Resilienssi", "Digitaalinen", etc.,
-            # but blocks common phrase rewrites like "Kun pankki" -> "Kaikki".
-            has_long_replacement_word = any(
-                len(normalize_word(w)) >= 8 for w in new_prefix_words
-            )
-
-            if not has_long_replacement_word:
-                continue
-
-            repaired_pending_words = raw_words[:r_i] + pending_words[p_i:]
-
-            old_pending = detokenize(pending_words)
-            new_pending = detokenize(repaired_pending_words)
-
-            key = (
-                normalize_text_for_filter(old_pending),
-                normalize_text_for_filter(new_pending),
-            )
-
-            best_candidate = {
-                "key": key,
-                "words": repaired_pending_words,
-                "old_pending": old_pending,
-                "new_pending": new_pending,
-            }
-
-            break
-
-        if best_candidate is not None:
-            break
-
-    if best_candidate is None:
-        clear_candidate()
-        return False
-
-    # Require the same candidate twice in a row.
-    if repair_state.get("key") != best_candidate["key"]:
-        repair_state["key"] = best_candidate["key"]
-        repair_state["words"] = best_candidate["words"]
-
-        print(
-            "[PREFIX_REPAIR_CANDIDATE] waiting confirmation:",
-            best_candidate["old_pending"],
-            "->",
-            best_candidate["new_pending"],
-        )
-
-        return False
-
-    committed_words[pending_start_word_index:] = best_candidate["words"]
-
-    print(
-        "[PREFIX_REPAIR_CONFIRMED]",
-        best_candidate["old_pending"],
-        "->",
-        best_candidate["new_pending"],
-    )
-
-    clear_candidate()
-    return True
-
-
 def sanitize_qwen_translation(text: str) -> str:
     """
     Clean Qwen output before display.
@@ -663,6 +826,7 @@ def sanitize_qwen_translation(text: str) -> str:
     text = (text or "").strip()
     text = re.sub(r"^(\.\.\.|…)+\s*", "", text)
     text = re.sub(r"\s+", " ", text)
+    text = remove_adjacent_duplicate_words(text)
     return text.strip()
 
 
@@ -676,7 +840,7 @@ def is_safe_consume_end(candidate_words, consume_end, segment_reason: str) -> bo
         huoltov -> huoltovarmuuskin
         olosuhte -> olosuhteissa
 
-    So keep LOOKAHEAD_WORDS unconsumed unless the boundary has punctuation.
+    So keep a small consume lookahead unconsumed unless the boundary has punctuation.
     """
     if consume_end is None:
         return False
@@ -701,11 +865,21 @@ def is_safe_consume_end(candidate_words, consume_end, segment_reason: str) -> bo
         "catchup_safe_word",
         "catchup_comma",
         "catchup_sentence",
+        "qwen_context_sentence",
+        "qwen_context_comma",
+        "qwen_context_window",
+        "qwen_context_window_full",
+        "qwen_sentence",
+        "qwen_sentence_block",
+        "qwen_context_block",
+        "catchup_sentence_block",
+        "catchup_context_block",
+        "final_flush",
     }:
         return not looks_like_asr_fragment(last_word)
 
-    # Safe if Qwen leaves at least LOOKAHEAD_WORDS after the consumed prefix.
-    if consume_end <= len(candidate_words) - LOOKAHEAD_WORDS:
+    # Safe if Qwen leaves at least CONSUME_LOOKAHEAD_WORDS after the consumed prefix.
+    if consume_end <= len(candidate_words) - CONSUME_LOOKAHEAD_WORDS:
         return True
 
     return False
@@ -753,150 +927,85 @@ def extract_json_object(text: str):
     except Exception:
         return None
 
-def is_probably_unsafe_end(word: str) -> bool:
-    """
-    Avoid cutting a segment after words that usually need something after them.
-    This is not translation. This is just live chunk boundary control.
-    """
-    clean = normalize_word(word)
-
-    unsafe_words = {
-        "on",       # is / has
-        "ja",       # and
-        "mutta",    # but
-        "koska",    # because
-        "joten",    # so / therefore
-        "että",     # that
-        "kuin",     # than / as
-        "hyvin",    # very
-        "yksi",     # one
-        "kaksi",
-        "kolme",
-        "neljä",
-        "viisi",
-        "kuusi",
-        "seitsemän",
-        "kahdeksan",
-        "yhdeksän",
-        "kymmenen",
-    }
-
-    if clean in unsafe_words:
-        return True
-
-    if clean.isdigit():
-        return True
-
-    return False
-
-
 def choose_segment_end(
     pending_words,
     pending_age: float,
     blocked_segment_fi: str = None,
 ):
-    """
-    Hybrid live phrase chunker.
-
-    Goal:
-    - Prefer natural phrase chunks, around 4–6 words.
-    - Flush at punctuation/comma when available.
-    - Avoid tiny 2–3 word Qwen calls unless there is punctuation.
-    - Catch up with larger chunks if pending is already old.
-    """
-
     if not pending_words:
         return None, "empty"
+    
+    # Do not send tiny stale fragments like "osuessa", "noin yhdellä", "myös sitten".
+    # They cause unnatural append-only English and repetition.
+    if len(pending_words) < QWEN_MIN_CONTEXT_WORDS:
+        has_sentence_end = any(
+            word.endswith((".", "!", "?"))
+            for word in pending_words
+        )
 
-    def is_blocked(end_index: int) -> bool:
-        if not blocked_segment_fi:
-            return False
-        return detokenize(pending_words[:end_index]) == blocked_segment_fi
+        if not has_sentence_end:
+            return None, "hold_short_pending"
 
-    # 0. Catch-up mode.
-    # If pending is already old, 4–6 words may still be too slow.
-    if pending_age >= CATCHUP_PENDING_AGE_SEC or len(pending_words) >= CATCHUP_PENDING_WORDS:
-        limit = min(len(pending_words), CATCHUP_MAX_WORDS)
+        if len(pending_words) < 4:
+            return None, "hold_tiny_sentence_fragment"
 
-        # Prefer sentence boundary.
-        for end_index in range(limit, PHRASE_MIN_WORDS - 1, -1):
-            word = pending_words[end_index - 1]
+    max_end = min(len(pending_words), QWEN_MAX_CONTEXT_WORDS)
 
-            if word.endswith((".", "!", "?")) and not is_blocked(end_index):
-                return end_index, "catchup_sentence"
+    # Catch-up mode: if we are behind, send a bigger block.
+    if pending_age >= QWEN_CATCHUP_AGE_SEC or len(pending_words) >= QWEN_CATCHUP_WORDS:
+        best_sentence_end = None
 
-        # Prefer comma boundary.
-        for end_index in range(limit, PHRASE_MIN_WORDS - 1, -1):
-            word = pending_words[end_index - 1]
-
-            if word.endswith(",") and not is_blocked(end_index):
-                return end_index, "catchup_comma"
-
-        # Otherwise use a safe word boundary.
-        for end_index in range(limit, PHRASE_MIN_WORDS - 1, -1):
-            last_word = pending_words[end_index - 1]
-
-            if is_probably_unsafe_end(last_word):
-                continue
-
-            if looks_like_asr_fragment(last_word):
-                continue
-
-            if is_blocked(end_index):
-                continue
-
-            return end_index, "catchup_safe_word"
-
-        return None, "hold_catchup_unsafe_end"
-
-    # 1. Short sentence boundary inside first 6 words.
-    for i, word in enumerate(pending_words[:PHRASE_MAX_WORDS]):
-        if word.endswith((".", "!", "?")):
+        for i, word in enumerate(pending_words[:max_end]):
             end_index = i + 1
 
-            # Allow very short complete sentences like "Tervetuloa."
-            if not is_blocked(end_index):
-                return end_index, "sentence_punctuation"
+            if word.endswith((".", "!", "?")):
+                best_sentence_end = end_index
 
-    # 2. Comma boundary after at least 4 words.
-    for i, word in enumerate(pending_words[:PHRASE_MAX_WORDS]):
+        if best_sentence_end and best_sentence_end >= QWEN_MIN_CONTEXT_WORDS:
+            return best_sentence_end, "catchup_sentence_block"
+
+        catchup_end = min(len(pending_words), 32)
+        return catchup_end, "catchup_context_block"
+
+    # Normal mode: sentence boundary is useful only if it has enough context.
+    for i, word in enumerate(pending_words[:max_end]):
         end_index = i + 1
 
-        if word.endswith(",") and end_index >= PHRASE_MIN_WORDS:
-            if not is_blocked(end_index):
-                return end_index, "comma_boundary"
+        if (
+            word.endswith((".", "!", "?"))
+            and end_index >= QWEN_MIN_CONTEXT_WORDS
+        ):
+            return end_index, "qwen_sentence_block"
 
-    # 3. Normal phrase chunk: 4–6 words.
-    enough_age = pending_age >= PHRASE_MAX_AGE_SEC
-    enough_words = len(pending_words) >= PHRASE_MIN_WORDS
-    too_many_words = len(pending_words) >= PHRASE_MAX_WORDS
+    # Normal mode: no comma segmentation. Wait for enough context.
+    if (
+        len(pending_words) >= QWEN_MIN_CONTEXT_WORDS
+        and pending_age >= QWEN_MAX_WAIT_SEC
+    ):
+        return max_end, "qwen_context_block"
 
-    if enough_words and (enough_age or too_many_words):
-        max_end = min(len(pending_words), PHRASE_MAX_WORDS)
+    return None, "hold_waiting_for_context"
 
-        for end_index in range(max_end, PHRASE_MIN_WORDS - 1, -1):
-            last_word = pending_words[end_index - 1]
+def remove_adjacent_duplicate_words(text: str) -> str:
+    words = text.split()
+    cleaned = []
 
-            if is_probably_unsafe_end(last_word):
-                continue
+    for word in words:
+        current_norm = normalize_word(word)
 
-            if looks_like_asr_fragment(last_word):
-                continue
+        if cleaned and normalize_word(cleaned[-1]) == current_norm:
+            continue
 
-            if is_blocked(end_index):
-                continue
+        cleaned.append(word)
 
-            return end_index, "phrase_chunk"
-
-        return None, "hold_phrase_unsafe_end"
-
-    return None, "hold_no_phrase_chunk"
-
+    return " ".join(cleaned)
 
 def translate_exact_segment_with_qwen(
     segment_fi: str,
     history_pairs,
     current_subtitle_line: str = "",
+    term_memory=None,
+    lookahead_fi: str = "(none)",
 ) -> dict:
     """
     Realtime append translator.
@@ -913,62 +1022,61 @@ def translate_exact_segment_with_qwen(
 
     context_text = "\n".join(context_lines).strip() or "(none)"
     current_line = (current_subtitle_line or "").strip() or "(empty)"
+    lookahead_fi = (lookahead_fi or "").strip() or "(none)"
+
+    english_tail = format_recent_english_tail(
+        history_pairs,
+        current_subtitle_line,
+    )
+
+    finnish_tail = format_recent_finnish_tail(history_pairs)
 
     system_prompt = (
-        "You are a Finnish-to-English simultaneous subtitle translator. "
-        "Append-only rule: previous English words cannot be changed or repeated. "
-        "Return JSON only."
+        "You are a live interpreter translating Finnish speech into natural English subtitles. "
+        "Translate meaning, not word-for-word. "
+        "The English output is append-only: never change, restart, or repeat previous English words. "
+        "Return valid JSON only."
     )
 
     user_prompt = f"""
-Previous completed/context chunks:
-{context_text}
+    Previous Finnish context:
+    {finnish_tail}
 
-Current unfinished English subtitle line:
-{current_line}
+    Previous English context:
+    {english_tail}
 
-New Finnish words to translate:
-{segment_fi}
+    Current unfinished English line:
+    {current_line}
 
-Return JSON only:
-{{
-  "consume_fi": "exact prefix copied from New Finnish words, or empty",
-  "translation": "ONLY the next English words to append, or empty",
-  "mode": "complete_chunk | open_partial | reject"
-}}
+    Finnish ASR chunk to translate:
+    {segment_fi}
 
-Rules:
-- Translate using the previous context and current English line.
-- Output only new English words. Do not repeat the current English line. 
-- consume_fi must be copied from the START of New Finnish words.
-- Prefer natural spoken English over literal word-by-word translation.
-- Treat the Finnish input as live ASR, not a clean transcript.
-- If the ASR contains repeated variants, false starts, or immediate self-corrections, translate the intended meaning once.
-- Do not translate every repeated ASR alternative literally.
-- If the speaker appears to restart a phrase, prefer the later clearer version.
-- If a word looks like a proper name, keep it as a name instead of translating it into a country or meaning.
-- For titles and roles, use natural English word order when clear, but do not invent missing names.
-- You may add small punctuation such as commas when needed for readable English.
-- If these Finnish words are unsafe without more context, return reject.
-- It is okay to output short natural fragments.
-- Never start translation with "...".
-- Avoid ending with broken fragments like "in all", "of", "to", "and", "that".
+    Finnish ASR lookahead, context only:
+    {lookahead_fi}
 
-Examples:
-Current line: (empty)
-New Finnish words: Resilienssi on
-JSON: {{"consume_fi":"Resilienssi on","translation":"Resilience is","mode":"open_partial"}}
+    Return valid JSON only:
+    {{
+    "translation": "new English words to append only",
+    "mode": "complete_chunk | open_partial"
+    }}
 
-Current line: Resilience is
-New Finnish words: tämän hetken suosikkisanoja
-JSON: {{"consume_fi":"tämän hetken suosikkisanoja","translation":"one of today's buzzwords","mode":"open_partial"}}
-
-Current line: In the digital sector, resilience means...
-New Finnish words: pysyvätkö meillä digitaaliset
-JSON: {{"consume_fi":"pysyvätkö meillä digitaaliset","translation":"whether our digital","mode":"open_partial"}}
-
-New Finnish words: ja kun näin
-JSON: {{"consume_fi":"","translation":"","mode":"reject"}}
+    Rules:
+    - Translate only the Finnish ASR chunk.
+    - Do not translate words that appear only in the lookahead.
+    - Use lookahead only to choose natural English grammar and continuation.
+    - Output must append naturally after the Current unfinished English line.
+    - Do not repeat Previous English or Current unfinished English line.
+    - Do not preserve Finnish word order, grammar, or punctuation when it sounds unnatural in English.
+    - Fix obvious Finnish ASR errors when the intended meaning is clear from context.
+    - The Finnish may contain ASR errors, repetitions, false starts, filler, or broken word order.
+    - Do not translate corrupted ASR literally.
+    - Translate technical terms by domain meaning, not literal dictionary meaning.
+    - Omit filler when natural English would omit it.
+    - If the ASR contains repeated alternatives, translate the intended meaning once.
+    - If the chunk is too incomplete, filler-only, or unsafe to translate naturally, return an empty translation.
+    - Use "complete_chunk" only when the Finnish chunk clearly completes a sentence or thought.
+    - Otherwise use "open_partial".
+    - Never start the translation with "...".
 """.strip()
 
     payload = {
@@ -1007,16 +1115,18 @@ JSON: {{"consume_fi":"","translation":"","mode":"reject"}}
             print("[qwen parse error]", content)
             return {"consume_fi": "", "translation": "", "mode": "reject"}
 
-        consume_fi = str(parsed.get("consume_fi", "")).strip()
+        consume_fi = segment_fi
         translation = sanitize_qwen_translation(
             str(parsed.get("translation", "")).strip()
         )
         mode = str(parsed.get("mode", "reject")).strip()
 
-        allowed_modes = {"complete_chunk", "open_partial", "reject"}
+        clean_terms = []
+
+        allowed_modes = {"complete_chunk", "open_partial"}
 
         if mode not in allowed_modes:
-            mode = "reject"
+            mode = "open_partial"
 
         if not consume_fi or not translation:
             return {"consume_fi": "", "translation": "", "mode": "reject"}
@@ -1032,6 +1142,8 @@ JSON: {{"consume_fi":"","translation":"","mode":"reject"}}
             "consume_fi": consume_fi,
             "translation": translation,
             "mode": mode,
+            "terms": clean_terms,
+
         }
 
     except Exception as e:
@@ -1068,91 +1180,6 @@ def should_hold_turn_start(raw_text: str, recent_rms: float, state: dict) -> boo
         state["confirm_count"] = 1
 
     return state["confirm_count"] < 2
-
-def choose_adaptive_segment(pending_words: list[str]) -> tuple[str, str]:
-    """
-    Disabled.
-
-    We removed the adaptive catch-up logic that sent long chunks when
-    pending_words became large. The live loop must use choose_segment_end()
-    instead, so chunking stays in the old 2-3 word micro mode while keeping
-    the existing Qwen consume_fi prefix rule.
-    """
-    raise RuntimeError(
-        "choose_adaptive_segment is disabled. Use choose_segment_end instead."
-    )
-
-def is_sentence_end(word: str) -> bool:
-    return word.endswith(".") or word.endswith("?") or word.endswith("!")
-
-def is_comma_end(word: str) -> bool:
-    return word.endswith(",")
-
-def clean_word(word: str) -> str:
-    return word.lower().strip(",!?;:...")
-
-UNSAFE_END_WORDS = {
-    "ja",
-    "että",
-    "kuin",
-    "tämän",
-    "sitä",
-    "myös",
-    "vain",
-    "vai",
-    "niin",
-}
-
-def is_safe_end_word(word: str) -> bool:
-    cleaned = clean_word(word)
-    return cleaned not in UNSAFE_END_WORDS
-
-def choose_normal_micro_segment(pending_words: list[str]) -> tuple[str,str]:
-    n=len(pending_words)
-
-    if n<3:
-        return "", "hold_too_few_words"
-    
-    end = min(n, 3)
-
-    last_word = pending_words[end - 1]
-    if is_safe_end_word(last_word):
-        return " ".join(pending_words[:end]), "normal_micro"
-
-    return "", "hold_unsafe_end"
-
-def choose_catchup_segment(
-    pending_words: list[str],
-    max_words: int,
-    reason: str,
-) -> tuple[str, str]:
-    limit = min(len(pending_words), max_words)
-
-    # 1. Prefer comma boundary.
-    for i in range(limit, 4, -1):
-        word = pending_words[i - 1]
-
-        if is_comma_end(word):
-            segment_fi = detokenize(pending_words[:i])
-            return segment_fi, reason + "_comma"
-
-    # 2. Use sentence boundary only if it is not too huge.
-    for i in range(limit, 4, -1):
-        word = pending_words[i - 1]
-
-        if is_sentence_end(word):
-            segment_fi = detokenize(pending_words[:i])
-            return segment_fi, reason + "_sentence"
-
-    # 3. Otherwise cut at a safe word.
-    for i in range(limit, 4, -1):
-        word = pending_words[i - 1]
-
-        if is_safe_end_word(word):
-            segment_fi = detokenize(pending_words[:i])
-            return segment_fi, reason + "_safe_word"
-
-    return "", reason + "_hold"
 
 def is_translation_busy() -> bool:
     with translation_busy_lock:
@@ -1210,6 +1237,8 @@ def realtime_translation_worker_loop():
             segment_fi,
             request["history_pairs"],
             request["current_subtitle_line"],
+            request.get("term_memory", []),
+            request.get("lookahead_fi", "(none)"),
         )
 
         qwen_wall_time = time.perf_counter() - qwen_start
@@ -1254,15 +1283,19 @@ def live_processing_loop(model):
     committed_words = []
     last_committed_end_time = 0.0
 
+    last_words = []
+    last_window_start_time = 0.0
+    silence_started_at = None
+
     pending_start_word_index = 0
     pending_open_time = None
 
     translation_history = []
     current_subtitle_line = ""
+    term_memory = []
 
     last_processed_sample_count = -1
     last_rejected_segment_fi = None
-    prefix_repair_state = {"key": None, "words": None}
     last_audio_time_seen = 0.0
 
     turn_start_gate_active = True
@@ -1271,7 +1304,11 @@ def live_processing_loop(model):
         "confirm_count": 0,
     }
 
-    def try_submit_next_segment(current_audio_time: float, trigger: str) -> bool:
+    def try_submit_next_segment(
+        current_audio_time: float,
+        trigger: str,
+        force_final: bool = False,
+    ) -> bool:
         """
         Try to submit the next untranslated Finnish segment to Qwen.
 
@@ -1301,12 +1338,16 @@ def live_processing_loop(model):
             pending_open_time = effective_audio_time
 
         pending_age = max(0.0, effective_audio_time - pending_open_time)
-
-        segment_end, segment_reason = choose_segment_end(
-            pending_words,
-            pending_age,
-            last_rejected_segment_fi,
-        )
+        
+        if force_final:
+            segment_end = min(len(pending_words), QWEN_MAX_CONTEXT_WORDS)
+            segment_reason = "final_flush"
+        else:
+            segment_end, segment_reason = choose_segment_end(
+                pending_words,
+                pending_age,
+                last_rejected_segment_fi,
+            )
 
         print(
             f"[SEGMENT_DECISION] trigger={trigger} "
@@ -1322,7 +1363,29 @@ def live_processing_loop(model):
         segment_words = pending_words[:segment_end]
         segment_fi = detokenize(segment_words)
 
+        # Lookahead is context only. Qwen must not translate it, and the app
+        # must not consume/display it from this request.
+        committed_lookahead_words = pending_words[
+            segment_end:segment_end + QWEN_LOOKAHEAD_WORDS
+        ]
+
+        remaining_lookahead_slots = max(
+            0,
+            QWEN_LOOKAHEAD_WORDS - len(committed_lookahead_words),
+        )
+
+        provisional_lookahead_words = build_provisional_lookahead_words(
+            last_words=last_words,
+            last_window_start_time=last_window_start_time,
+            last_committed_end_time=last_committed_end_time,
+            max_words=remaining_lookahead_slots,
+        )
+
+        lookahead_words = committed_lookahead_words + provisional_lookahead_words
+        lookahead_fi = detokenize(lookahead_words) if lookahead_words else "(none)"
+
         print("[SEGMENT_FI]", segment_fi)
+        print("[LOOKAHEAD_FI]", lookahead_fi)
 
         if (
             segment_fi == last_rejected_segment_fi
@@ -1340,11 +1403,13 @@ def live_processing_loop(model):
         request = {
             "id": request_id,
             "segment_fi": segment_fi,
+            "lookahead_fi": lookahead_fi,
             "segment_reason": segment_reason,
             "segment_wait_audio": segment_wait_audio,
             "created_audio_time": effective_audio_time,
             "pending_start_index": pending_start_word_index,
             "history_pairs": list(translation_history),
+            "term_memory": list(term_memory),
             "current_subtitle_line": current_subtitle_line,
         }
 
@@ -1357,6 +1422,16 @@ def live_processing_loop(model):
                 f"reason={segment_reason} "
                 f"segment={segment_fi}"
             )
+            append_test_log(
+                "QWEN_SUBMIT",
+                request_id=request_id,
+                trigger=trigger,
+                segment_reason=segment_reason,
+                segment_wait_audio=f"{segment_wait_audio:.2f}",
+                segment_fi=segment_fi,
+                lookahead_fi=lookahead_fi,
+                current_audio_time=f"{effective_audio_time:.2f}",
+            )
             return True
 
         print("[ASYNC_QWEN_BUSY_SKIP]", segment_fi)
@@ -1368,6 +1443,7 @@ def live_processing_loop(model):
         nonlocal translation_history
         nonlocal current_subtitle_line
         nonlocal last_rejected_segment_fi
+        nonlocal term_memory
 
         set_translation_busy(False)
 
@@ -1430,12 +1506,31 @@ def live_processing_loop(model):
             print("[SUBTITLE_APPEND]", translation_en)
             print("[SUBTITLE_LINE]", current_subtitle_line)
 
+            append_test_log(
+                "TRANSLATION_ACCEPTED",
+                request_id=result.get("id"),
+                segment_reason=segment_reason,
+                mode=translation_mode,
+                fi=consumed_fi,
+                en=translation_en,
+                subtitle_line=current_subtitle_line,
+                qwen_wall_time=f"{qwen_wall_time:.2f}",
+                segment_wait_audio=f"{segment_wait_audio:.2f}",
+                approx_total_delay=f"{segment_wait_audio + SAFETY_DELAY + qwen_wall_time:.2f}",
+            )
+
             send_translation_to_ui(translation_en)
             send_bilinguala_to_ui(consumed_fi, translation_en)
             send_subtitles_to_ui(current_subtitle_line)
 
             translation_history.append((consumed_fi, translation_en))
             translation_history = translation_history[-MAX_CONTEXT_PAIRS:]
+
+            new_terms = qwen_result.get("terms", [])
+
+            if new_terms:
+                term_memory = update_term_memory(term_memory, new_terms)
+                print("[TERM_MEMORY]", term_memory)
 
             pending_start_word_index += consume_end
 
@@ -1452,11 +1547,7 @@ def live_processing_loop(model):
                 current_subtitle_line = ""
 
             if pending_fi_after:
-                # Do NOT reset pending_open_time here if it already exists.
-                # The remaining pending words may already be old.
-                if pending_open_time is None:
-                    pending_open_time = last_audio_time_seen
-
+                pending_open_time = last_audio_time_seen
                 # Key fix:
                 # Qwen finishing should immediately feed the next ready segment.
                 try_submit_next_segment(
@@ -1470,6 +1561,13 @@ def live_processing_loop(model):
 
         if consume_end is None and consume_fi:
             print("[ASYNC_QWEN_STALE_RESULT_DISCARDED]", consume_fi)
+            append_test_log(
+                "TRANSLATION_STALE_DISCARDED",
+                request_id=result.get("id"),
+                segment_reason=segment_reason,
+                consume_fi=consume_fi,
+                translation_en=translation_en,
+            )
 
             # The ASR changed while Qwen was translating.
             # That is okay. Try again from the newest pending text.
@@ -1480,6 +1578,17 @@ def live_processing_loop(model):
             return
 
         print("[SEGMENT_REJECTED_BY_QWEN] empty translation")
+        append_test_log(
+            "TRANSLATION_REJECTED",
+            request_id=result.get("id"),
+            segment_reason=segment_reason,
+            segment_fi=result.get("segment_fi"),
+            consume_fi=consume_fi,
+            translation_en=translation_en,
+            mode=translation_mode,
+            consume_end=consume_end,
+            consume_safe=consume_safe,
+        )
         last_rejected_segment_fi = result.get("segment_fi")
 
         # Conservative hard-boundary drop only if the old segment still matches
@@ -1572,11 +1681,55 @@ def live_processing_loop(model):
             flush=True,
         )
 
-        pending_has_text = pending_start_word_index < len(committed_words)
+        if recent_rms < MIN_RECENT_AUDIO_RMS:
+            if silence_started_at is None:
+                silence_started_at = current_audio_time
 
-        if recent_rms < MIN_RECENT_AUDIO_RMS and not pending_has_text:
-            print(f"[AUDIO_GATE] skip recent silence rms={recent_rms:.5f}")
+            silence_duration = current_audio_time - silence_started_at
+
+            print(
+                f"[AUDIO_GATE] silence rms={recent_rms:.5f} "
+                f"duration={silence_duration:.2f}s"
+            )
+
+            if silence_duration >= FINAL_SILENCE_FLUSH_SEC and last_words:
+                new_words, last_committed_end_time = commit_ready_asr_words(
+                    words=last_words,
+                    window_start_time=last_window_start_time,
+                    current_audio_time=current_audio_time,
+                    last_committed_end_time=last_committed_end_time,
+                    committed_words=committed_words,
+                    force_final=True,
+                )
+
+                if new_words:
+                    print("[ASR_FINAL_FLUSH]", detokenize(new_words))
+                    print("[FULL_COMMITTED]", detokenize(committed_words))
+
+                    pending_words = committed_words[pending_start_word_index:]
+                    pending_fi = detokenize(pending_words)
+
+                    if pending_fi and pending_open_time is None:
+                        pending_open_time = current_audio_time
+
+                    print("[PENDING_FI]", pending_fi)
+                    append_test_log(
+                        "ASR_FINAL_FLUSH",
+                        new_fi=detokenize(new_words),
+                        full_committed=detokenize(committed_words),
+                        pending_fi=pending_fi,
+                        current_audio_time=f"{current_audio_time:.2f}",
+                    )
+
+                try_submit_next_segment(
+                    current_audio_time,
+                    trigger="final_silence_flush",
+                    force_final=True,
+                )
+
             continue
+        else:
+            silence_started_at = None
 
         window_start_time = max(
             0.0,
@@ -1586,6 +1739,9 @@ def live_processing_loop(model):
         commit_before_time = current_audio_time - SAFETY_DELAY
 
         raw_text, words = transcribe_window(model, audio_window)
+
+        last_words = words
+        last_window_start_time = window_start_time
 
         print("\n---")
         print(f"[time] {current_audio_time:.1f}s")
@@ -1599,9 +1755,6 @@ def live_processing_loop(model):
             print("[SKIP] startup greeting hallucination:", raw_text)
             continue
 
-        if recent_rms < MIN_RECENT_AUDIO_RMS and is_common_silence_hallucination(raw_text):
-            print("[SKIP] silence hallucination:", raw_text)
-            continue
 
         # Stronger end-of-audio guard:
         # skip known outro phrases even if there is pending text.
@@ -1631,41 +1784,21 @@ def live_processing_loop(model):
             print("[TURN_START_GATE] start confirmed:", raw_text)
             turn_start_gate_active = False
 
-
-        new_words = []
-
-        for item in words:
-            word = item["word"]
-
-            abs_end = window_start_time + item["end"]
-
-            if abs_end <= last_committed_end_time:
-                continue
-
-            if abs_end > commit_before_time:
-                continue
-
-            if word.startswith("-"):
-                if new_words:
-                    new_words[-1] = new_words[-1] + word
-                elif committed_words:
-                    committed_words[-1] = committed_words[-1] + word
-
-                last_committed_end_time = abs_end
-                continue
-
-            add_word_smart(committed_words, new_words, word)
-            last_committed_end_time = abs_end
-
-        if new_words:
-            committed_words.extend(new_words)
-
-        prefix_changed = repair_pending_prefix_from_raw(
-            committed_words,
-            pending_start_word_index,
-            raw_text,
-            prefix_repair_state,
+        new_words, last_committed_end_time = commit_ready_asr_words(
+            words=words,
+            window_start_time=window_start_time,
+            current_audio_time=current_audio_time,
+            last_committed_end_time=last_committed_end_time,
+            committed_words=committed_words,
+            force_final=False,
         )
+
+        print(
+            f"[ASR_COMMIT_READY] committed={len(new_words)} "
+            f"last_end={last_committed_end_time:.2f}"
+        )
+
+        prefix_changed = False
 
         punct_changed = patch_pending_punctuation_from_raw(
             committed_words,
@@ -1691,6 +1824,13 @@ def live_processing_loop(model):
                 pending_open_time = current_audio_time
 
             print("[PENDING_FI]", pending_fi)
+            append_test_log(
+                "ASR_COMMIT",
+                new_fi=new_text,
+                full_committed=full_committed,
+                pending_fi=pending_fi,
+                current_audio_time=f"{current_audio_time:.2f}",
+            )
 
             try_submit_next_segment(
                 current_audio_time,
@@ -1702,6 +1842,7 @@ def live_processing_loop(model):
 
 
 async def main_async():
+    init_test_run_folder()
     print("[model] loading Faster-Whisper:", MODEL_NAME)
 
     model = WhisperModel(
@@ -1732,6 +1873,18 @@ async def main_async():
         asyncio.to_thread(live_processing_loop, model)
     )
 
+    def log_processing_task_result(task):
+        try:
+            task.result()
+        except asyncio.CancelledError:
+            pass
+        except Exception:
+            import traceback
+            print("[PROCESSING_TASK_CRASHED]", flush=True)
+            traceback.print_exc()
+
+    processing_task.add_done_callback(log_processing_task_result)
+
     try:
         await asyncio.Future()
     finally:
@@ -1749,7 +1902,6 @@ TRANSLATION_PORT = 8899
 
 translation_clients = set()
 translation_loop = None
-
 
 def estimate_subtitle_duration(text: str) -> float:
     chars = len(text.replace("\n", " "))
