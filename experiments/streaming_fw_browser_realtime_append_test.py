@@ -1031,6 +1031,15 @@ def translate_exact_segment_with_qwen(
 
     finnish_tail = format_recent_finnish_tail(history_pairs)
 
+    SESSION_CONTEXT = """
+    Topic so far:
+    The speaker is explaining camera technology, image sensors, matrix sensors,
+    line sensors, and machine vision cameras.
+
+    Use this context only to fix obvious Finnish ASR mistakes and choose correct terminology.
+    Do not translate this context again.
+    """
+
     system_prompt = (
         "You are a live interpreter translating Finnish speech into natural English subtitles. "
         "Translate meaning, not word-for-word. "
@@ -1039,6 +1048,10 @@ def translate_exact_segment_with_qwen(
     )
 
     user_prompt = f"""
+
+    Session context, for disambiguation only:
+    {SESSION_CONTEXT}
+
     Previous Finnish context:
     {finnish_tail}
 
