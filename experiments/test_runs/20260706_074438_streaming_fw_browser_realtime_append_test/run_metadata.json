@@ -1,0 +1,18 @@
+{
+  "started_at": "2026-07-06T07:44:38",
+  "script": "/home/user/persistent/its-translation-tool/experiments/streaming_fw_browser_realtime_append_test.py",
+  "run_name": "20260706_074438_streaming_fw_browser_realtime_append_test",
+  "model_name": "large-v3",
+  "language": "fi",
+  "qwen_model": "qwen3.6:27b",
+  "step_sec": 0.25,
+  "window_sec": 5.0,
+  "safety_delay_sec": 0.9,
+  "asr_commit_delay_sec": 0.8,
+  "asr_unstable_tail_words": 1,
+  "qwen_min_context_words": 10,
+  "qwen_max_context_words": 32,
+  "qwen_max_wait_sec": 2.0,
+  "qwen_lookahead_words": 0,
+  "subtitle_max_chars": 84
+}

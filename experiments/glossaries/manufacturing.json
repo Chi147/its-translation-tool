@@ -1,0 +1,106 @@
+{
+  "id": "manufacturing",
+  "name": "Manufacturing and production line",
+  "description": "Industrial production, conveyors, production lines, inspection, moving parts, automation, and process monitoring.",
+  "source_notes": [
+    "Starter field glossary for manufacturing-related speech."
+  ],
+  "keywords_fi": [
+    "linjasto",
+    "tuotantolinja",
+    "kuljetin",
+    "kuljettimella",
+    "kappale",
+    "kappaleet",
+    "osa",
+    "osat",
+    "tuotanto",
+    "teollisuus",
+    "automaatio",
+    "tarkastus",
+    "laadunvalvonta",
+    "mittaus",
+    "prosessi",
+    "liikkuu",
+    "nopeus",
+    "hihna",
+    "kuljetinhihna",
+    "robotti",
+    "ohjaus"
+  ],
+  "keywords_en": [
+    "production line",
+    "conveyor",
+    "conveyor belt",
+    "object",
+    "part",
+    "industrial",
+    "automation",
+    "inspection",
+    "quality control",
+    "process"
+  ],
+  "terms": [
+    {
+      "fi": "linjasto",
+      "en": "production line"
+    },
+    {
+      "fi": "tuotantolinja",
+      "en": "production line"
+    },
+    {
+      "fi": "kuljetin",
+      "en": "conveyor"
+    },
+    {
+      "fi": "kuljetinhihna",
+      "en": "conveyor belt"
+    },
+    {
+      "fi": "kappale",
+      "en": "object / item / part",
+      "notes": "In manufacturing, usually object, item, workpiece, or part depending on context."
+    },
+    {
+      "fi": "osa",
+      "en": "part / component"
+    },
+    {
+      "fi": "tuotanto",
+      "en": "production"
+    },
+    {
+      "fi": "teollisuus",
+      "en": "industry / industrial"
+    },
+    {
+      "fi": "automaatio",
+      "en": "automation"
+    },
+    {
+      "fi": "tarkastus",
+      "en": "inspection"
+    },
+    {
+      "fi": "laadunvalvonta",
+      "en": "quality control"
+    },
+    {
+      "fi": "mittaus",
+      "en": "measurement"
+    },
+    {
+      "fi": "prosessi",
+      "en": "process"
+    },
+    {
+      "fi": "nopeus",
+      "en": "speed"
+    },
+    {
+      "fi": "liike",
+      "en": "motion / movement"
+    }
+  ]
+}

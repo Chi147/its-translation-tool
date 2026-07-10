@@ -1,0 +1,1382 @@
+[2026-07-06 10:24:30.495] RUN_START
+metadata: {'started_at': '2026-07-06T10:24:30', 'script': '/home/user/persistent/its-translation-tool/experiments/streaming_fw_browser_realtime_append_test.py', 'run_name': '20260706_102430_streaming_fw_browser_realtime_append_test', 'model_name': 'large-v3', 'language': 'fi', 'qwen_model': 'qwen3.6:27b', 'step_sec': 0.25, 'window_sec': 5.0, 'safety_delay_sec': 0.9, 'asr_commit_delay_sec': 0.8, 'asr_unstable_tail_words': 1, 'qwen_min_context_words': 10, 'qwen_max_context_words': 32, 'qwen_max_wait_sec': 2.0, 'qwen_lookahead_words': 0, 'subtitle_max_chars': 84}
+
+[2026-07-06 10:24:53.594] ASR_COMMIT
+new_fi: Seuraavaksi
+full_committed: Seuraavaksi
+pending_fi: Seuraavaksi
+current_audio_time: 7.67
+
+[2026-07-06 10:24:54.619] ASR_COMMIT
+new_fi: kaveratekniikoissa
+full_committed: Seuraavaksi kaveratekniikoissa
+pending_fi: Seuraavaksi kaveratekniikoissa
+current_audio_time: 8.65
+
+[2026-07-06 10:24:55.132] ASR_COMMIT
+new_fi: lähdetään katsomaan
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan
+pending_fi: Seuraavaksi kaveratekniikoissa lähdetään katsomaan
+current_audio_time: 9.19
+
+[2026-07-06 10:24:56.407] ASR_COMMIT
+new_fi: sitä,
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä,
+pending_fi: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä,
+current_audio_time: 10.44
+
+[2026-07-06 10:24:57.898] ASR_COMMIT
+new_fi: miten
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten
+pending_fi: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten
+current_audio_time: 11.96
+
+[2026-07-06 10:24:57.919] QWEN_SUBMIT
+request_id: 1
+trigger: asr_commit
+segment_reason: startup_fast_block
+segment_wait_audio: 4.28
+segment_fi: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten
+lookahead_fi: (none)
+current_audio_time: 11.96
+
+[2026-07-06 10:24:59.244] ASR_COMMIT
+new_fi: kennon
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon
+pending_fi: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon
+current_audio_time: 12.96
+
+[2026-07-06 10:25:00.018] TRANSLATION_ACCEPTED
+request_id: 1
+segment_reason: startup_fast_block
+mode: open_partial
+fi: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten
+en: Next, in camera technologies, we'll look at how
+subtitle_line: Next, in camera technologies, we'll look at how
+qwen_wall_time: 1.82
+segment_wait_audio: 4.28
+approx_total_delay: 7.00
+
+[2026-07-06 10:25:00.688] ASR_COMMIT
+new_fi: perusteella
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella
+pending_fi: kennon perusteella
+current_audio_time: 14.81
+
+[2026-07-06 10:25:01.164] ASR_COMMIT
+new_fi: jaottelu
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu
+pending_fi: kennon perusteella jaottelu
+current_audio_time: 15.26
+
+[2026-07-06 10:25:02.475] ASR_COMMIT
+new_fi: tehdään
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään
+pending_fi: kennon perusteella jaottelu tehdään
+current_audio_time: 16.60
+
+[2026-07-06 10:25:02.956] ASR_COMMIT
+new_fi: 
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään.
+pending_fi: kennon perusteella jaottelu tehdään.
+current_audio_time: 17.03
+
+[2026-07-06 10:25:03.388] ASR_COMMIT
+new_fi: ja
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja
+pending_fi: kennon perusteella jaottelu tehdään. ja
+current_audio_time: 17.52
+
+[2026-07-06 10:25:04.386] ASR_COMMIT
+new_fi: mitä eroa
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa
+pending_fi: kennon perusteella jaottelu tehdään. ja mitä eroa
+current_audio_time: 18.46
+
+[2026-07-06 10:25:05.387] ASR_COMMIT
+new_fi: eroja, mitä yhtäläisyyksiä
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä
+pending_fi: kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä
+current_audio_time: 19.42
+
+[2026-07-06 10:25:05.407] QWEN_SUBMIT
+request_id: 2
+trigger: asr_commit
+segment_reason: qwen_context_block
+segment_wait_audio: 5.61
+segment_fi: kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä
+lookahead_fi: (none)
+current_audio_time: 19.42
+
+[2026-07-06 10:25:06.795] ASR_COMMIT
+new_fi: niillä
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä
+pending_fi: kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä
+current_audio_time: 20.48
+
+[2026-07-06 10:25:07.437] ASR_COMMIT
+new_fi: kahdella
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella
+pending_fi: kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella
+current_audio_time: 21.36
+
+[2026-07-06 10:25:07.717] TRANSLATION_ACCEPTED
+request_id: 2
+segment_reason: qwen_context_block
+mode: complete_chunk
+fi: kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä
+en: the classification is based on the sensor, and what differences and similarities there are
+subtitle_line: Next, in camera technologies, we'll look at how the classification is based on the sensor, and what differences and similarities there are
+qwen_wall_time: 1.92
+segment_wait_audio: 5.61
+approx_total_delay: 8.42
+
+[2026-07-06 10:25:08.013] ASR_COMMIT
+new_fi: eri
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri
+pending_fi: niillä kahdella eri
+current_audio_time: 22.02
+
+[2026-07-06 10:25:08.646] ASR_COMMIT
+new_fi: pääkennotekniikalla on, kun
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun
+pending_fi: niillä kahdella eri pääkennotekniikalla on, kun
+current_audio_time: 22.55
+
+[2026-07-06 10:25:09.151] ASR_COMMIT
+new_fi: me valitaan
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan
+pending_fi: niillä kahdella eri pääkennotekniikalla on, kun me valitaan
+current_audio_time: 23.19
+
+[2026-07-06 10:25:10.666] ASR_FINAL_FLUSH
+new_fi: sitä kameraa.
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa.
+pending_fi: niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa.
+current_audio_time: 24.96
+
+[2026-07-06 10:25:10.677] QWEN_SUBMIT
+request_id: 3
+trigger: final_silence_flush
+segment_reason: final_flush
+segment_wait_audio: 3.60
+segment_fi: niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa.
+lookahead_fi: (none)
+current_audio_time: 24.96
+
+[2026-07-06 10:25:12.300] TRANSLATION_ACCEPTED
+request_id: 3
+segment_reason: final_flush
+mode: complete_chunk
+fi: niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa.
+en: between those two main sensor technologies when selecting a camera.
+subtitle_line: between those two main sensor technologies when selecting a camera.
+qwen_wall_time: 1.53
+segment_wait_audio: 3.60
+approx_total_delay: 6.03
+
+[2026-07-06 10:25:14.865] ASR_COMMIT
+new_fi: Kennohan
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan
+pending_fi: Kennohan
+current_audio_time: 29.01
+
+[2026-07-06 10:25:15.779] ASR_COMMIT
+new_fi: on
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on
+pending_fi: Kennohan on
+current_audio_time: 29.86
+
+[2026-07-06 10:25:16.680] ASR_COMMIT
+new_fi: siis
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis
+pending_fi: Kennohan on siis
+current_audio_time: 30.80
+
+[2026-07-06 10:25:17.713] ASR_COMMIT
+new_fi: kamerassa se, mikä
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä
+pending_fi: Kennohan on siis kamerassa se, mikä
+current_audio_time: 31.73
+
+[2026-07-06 10:25:19.617] ASR_COMMIT
+new_fi: sen
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen
+pending_fi: Kennohan on siis kamerassa se, mikä sen
+current_audio_time: 33.70
+
+[2026-07-06 10:25:20.577] ASR_COMMIT
+new_fi: varsinaisen
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen
+pending_fi: Kennohan on siis kamerassa se, mikä sen varsinaisen
+current_audio_time: 34.65
+
+[2026-07-06 10:25:21.509] ASR_COMMIT
+new_fi: kuvan
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan
+pending_fi: Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan
+current_audio_time: 35.59
+
+[2026-07-06 10:25:21.997] ASR_COMMIT
+new_fi: saa aikaiseksi
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi
+pending_fi: Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi
+current_audio_time: 36.04
+
+[2026-07-06 10:25:22.003] QWEN_SUBMIT
+request_id: 4
+trigger: asr_commit
+segment_reason: catchup_context_block
+segment_wait_audio: 7.03
+segment_fi: Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi
+lookahead_fi: (none)
+current_audio_time: 36.04
+
+[2026-07-06 10:25:22.519] ASR_COMMIT
+new_fi: tai
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai
+pending_fi: Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai
+current_audio_time: 36.53
+
+[2026-07-06 10:25:23.412] ASR_COMMIT
+new_fi: tekee
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee
+pending_fi: Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee
+current_audio_time: 37.06
+
+[2026-07-06 10:25:23.988] ASR_COMMIT
+new_fi: tai
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai
+pending_fi: Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai
+current_audio_time: 37.94
+
+[2026-07-06 10:25:24.245] TRANSLATION_ACCEPTED
+request_id: 4
+segment_reason: catchup_context_block
+mode: complete_chunk
+fi: Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi
+en: The sensor is what actually captures the image in the camera.
+subtitle_line: The sensor is what actually captures the image in the camera.
+qwen_wall_time: 1.92
+segment_wait_audio: 7.03
+approx_total_delay: 9.85
+
+[2026-07-06 10:25:25.954] ASR_COMMIT
+new_fi: muodostaa. Ja tota noin,
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin,
+pending_fi: tai tekee tai muodostaa. Ja tota noin,
+current_audio_time: 39.98
+
+[2026-07-06 10:25:26.876] ASR_COMMIT
+new_fi: kennoista
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista
+pending_fi: tai tekee tai muodostaa. Ja tota noin, kennoista
+current_audio_time: 40.92
+
+[2026-07-06 10:25:28.693] ASR_COMMIT
+new_fi: käytetään
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään
+pending_fi: tai tekee tai muodostaa. Ja tota noin, kennoista käytetään
+current_audio_time: 42.77
+
+[2026-07-06 10:25:29.199] ASR_COMMIT
+new_fi: suomeksi
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi
+pending_fi: tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi
+current_audio_time: 43.22
+
+[2026-07-06 10:25:29.213] QWEN_SUBMIT
+request_id: 5
+trigger: asr_commit
+segment_reason: qwen_context_block
+segment_wait_audio: 5.29
+segment_fi: tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi
+lookahead_fi: (none)
+current_audio_time: 43.22
+
+[2026-07-06 10:25:30.473] ASR_COMMIT
+new_fi: sanoja
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja
+pending_fi: tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja
+current_audio_time: 44.22
+
+[2026-07-06 10:25:31.130] ASR_COMMIT
+new_fi: kennu
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu
+pending_fi: tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu
+current_audio_time: 44.99
+
+[2026-07-06 10:25:31.389] TRANSLATION_ACCEPTED
+request_id: 5
+segment_reason: qwen_context_block
+mode: open_partial
+fi: tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi
+en: or creates it. And roughly speaking, in Finnish sensors are referred to as
+subtitle_line: or creates it. And roughly speaking, in Finnish sensors are referred to as
+qwen_wall_time: 1.88
+segment_wait_audio: 5.29
+approx_total_delay: 8.07
+
+[2026-07-06 10:25:31.623] ASR_COMMIT
+new_fi: ja
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja
+pending_fi: sanoja kennu ja
+current_audio_time: 45.67
+
+[2026-07-06 10:25:32.132] ASR_COMMIT
+new_fi: ilmaisin.
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin.
+pending_fi: sanoja kennu ja ilmaisin.
+current_audio_time: 46.14
+
+[2026-07-06 10:25:32.619] ASR_COMMIT
+new_fi: ja
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja
+pending_fi: sanoja kennu ja ilmaisin. ja
+current_audio_time: 46.63
+
+[2026-07-06 10:25:34.157] ASR_COMMIT
+new_fi: toisaalta
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta
+pending_fi: sanoja kennu ja ilmaisin. ja toisaalta
+current_audio_time: 48.12
+
+[2026-07-06 10:25:34.635] ASR_COMMIT
+new_fi: englannin kielestä
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä
+pending_fi: sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä
+current_audio_time: 48.68
+
+[2026-07-06 10:25:35.118] ASR_COMMIT
+new_fi: on tullut
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut
+pending_fi: sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut
+current_audio_time: 49.15
+
+[2026-07-06 10:25:35.137] QWEN_SUBMIT
+request_id: 6
+trigger: asr_commit
+segment_reason: qwen_context_block
+segment_wait_audio: 4.16
+segment_fi: sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut
+lookahead_fi: (none)
+current_audio_time: 49.15
+
+[2026-07-06 10:25:36.785] ASR_COMMIT
+new_fi: sana
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana
+pending_fi: sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana
+current_audio_time: 50.62
+
+[2026-07-06 10:25:37.046] TRANSLATION_ACCEPTED
+request_id: 6
+segment_reason: qwen_context_block
+mode: open_partial
+fi: sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut
+en: sensor and detector. And on the other hand, from English has come
+subtitle_line: or creates it. And roughly speaking, in Finnish sensors are referred to as sensor and detector. And on the other hand, from English has come
+qwen_wall_time: 1.83
+segment_wait_audio: 4.16
+approx_total_delay: 6.89
+
+[2026-07-06 10:25:37.955] ASR_COMMIT
+new_fi: detektori. Sitten
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten
+pending_fi: sana detektori. Sitten
+current_audio_time: 51.92
+
+[2026-07-06 10:25:38.932] ASR_COMMIT
+new_fi: myöskin sensor,
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor,
+pending_fi: sana detektori. Sitten myöskin sensor,
+current_audio_time: 52.94
+
+[2026-07-06 10:25:39.451] ASR_COMMIT
+new_fi: kun
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun
+pending_fi: sana detektori. Sitten myöskin sensor, kun
+current_audio_time: 53.43
+
+[2026-07-06 10:25:39.957] ASR_COMMIT
+new_fi: englanniksi käytetään
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään
+pending_fi: sana detektori. Sitten myöskin sensor, kun englanniksi käytetään
+current_audio_time: 53.96
+
+[2026-07-06 10:25:40.490] ASR_COMMIT
+new_fi: siitä
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä
+pending_fi: sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä
+current_audio_time: 54.45
+
+[2026-07-06 10:25:41.044] ASR_COMMIT
+new_fi: kenmosta myöskin
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin
+pending_fi: sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin
+current_audio_time: 54.99
+
+[2026-07-06 10:25:41.063] QWEN_SUBMIT
+request_id: 7
+trigger: asr_commit
+segment_reason: qwen_context_block
+segment_wait_audio: 4.37
+segment_fi: sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin
+lookahead_fi: (none)
+current_audio_time: 54.99
+
+[2026-07-06 10:25:41.687] ASR_COMMIT
+new_fi: sanaa
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa
+pending_fi: sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa
+current_audio_time: 55.56
+
+[2026-07-06 10:25:42.587] ASR_COMMIT
+new_fi: sensor, niin
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin
+pending_fi: sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin
+current_audio_time: 56.18
+
+[2026-07-06 10:25:43.337] ASR_COMMIT
+new_fi: aika usein
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein
+pending_fi: sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein
+current_audio_time: 57.07
+
+[2026-07-06 10:25:43.594] TRANSLATION_ACCEPTED
+request_id: 7
+segment_reason: qwen_context_block
+mode: open_partial
+fi: sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin
+en: the word detector. And also sensor, since in English that term is also used for the sensor
+subtitle_line: or creates it. And roughly speaking, in Finnish sensors are referred to as sensor and detector. And on the other hand, from English has come the word detector. And also sensor, since in English that term is also used for the sensor
+qwen_wall_time: 2.05
+segment_wait_audio: 4.37
+approx_total_delay: 7.32
+
+[2026-07-06 10:25:43.855] ASR_COMMIT
+new_fi: sekin vääntyy vielä
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein sekin vääntyy vielä
+pending_fi: sanaa sensor, niin aika usein sekin vääntyy vielä
+current_audio_time: 57.84
+
+[2026-07-06 10:25:44.955] ASR_COMMIT
+new_fi: suomen
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein sekin vääntyy vielä suomen
+pending_fi: sanaa sensor, niin aika usein sekin vääntyy vielä suomen
+current_audio_time: 58.93
+
+[2026-07-06 10:25:45.451] ASR_COMMIT
+new_fi: kielessä
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä
+pending_fi: sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä
+current_audio_time: 59.46
+
+[2026-07-06 10:25:45.465] QWEN_SUBMIT
+request_id: 8
+trigger: asr_commit
+segment_reason: qwen_context_block
+segment_wait_audio: 2.39
+segment_fi: sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä
+lookahead_fi: (none)
+current_audio_time: 59.46
+
+[2026-07-06 10:25:46.002] ASR_COMMIT
+new_fi: sanaksi
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä sanaksi
+pending_fi: sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä sanaksi
+current_audio_time: 59.97
+
+[2026-07-06 10:25:47.439] ASR_COMMIT
+new_fi: sensori,
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä sanaksi sensori,
+pending_fi: sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä sanaksi sensori,
+current_audio_time: 61.34
+
+[2026-07-06 10:25:47.698] TRANSLATION_ACCEPTED
+request_id: 8
+segment_reason: qwen_context_block
+mode: complete_chunk
+fi: sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä
+en: the word sensor is also often mangled in Finnish
+subtitle_line: or creates it. And roughly speaking, in Finnish sensors are referred to as sensor and detector. And on the other hand, from English has come the word detector. And also sensor, since in English that term is also used for the sensor the word sensor is also often mangled in Finnish
+qwen_wall_time: 1.94
+segment_wait_audio: 2.39
+approx_total_delay: 5.23
+
+[2026-07-06 10:25:48.406] ASR_COMMIT
+new_fi: mutta yritän
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä sanaksi sensori, mutta yritän
+pending_fi: sanaksi sensori, mutta yritän
+current_audio_time: 62.38
+
+[2026-07-06 10:25:48.921] ASR_COMMIT
+new_fi: aina itse
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä sanaksi sensori, mutta yritän aina itse
+pending_fi: sanaksi sensori, mutta yritän aina itse
+current_audio_time: 62.89
+
+[2026-07-06 10:25:49.396] ASR_COMMIT
+new_fi: puhua
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä sanaksi sensori, mutta yritän aina itse puhua
+pending_fi: sanaksi sensori, mutta yritän aina itse puhua
+current_audio_time: 63.43
+
+[2026-07-06 10:25:50.433] ASR_COMMIT
+new_fi: siitä kennosta,
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä sanaksi sensori, mutta yritän aina itse puhua siitä kennosta,
+pending_fi: sanaksi sensori, mutta yritän aina itse puhua siitä kennosta,
+current_audio_time: 64.39
+
+[2026-07-06 10:25:50.970] ASR_COMMIT
+new_fi: koska se on mun
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun
+pending_fi: sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun
+current_audio_time: 64.92
+
+[2026-07-06 10:25:50.978] QWEN_SUBMIT
+request_id: 9
+trigger: asr_commit
+segment_reason: qwen_context_block
+segment_wait_audio: 3.58
+segment_fi: sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun
+lookahead_fi: (none)
+current_audio_time: 64.92
+
+[2026-07-06 10:25:51.633] ASR_COMMIT
+new_fi: mielestä semmonen
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun mielestä semmonen
+pending_fi: sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun mielestä semmonen
+current_audio_time: 65.47
+
+[2026-07-06 10:25:53.209] ASR_COMMIT
+new_fi: spesiaali
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun mielestä semmonen spesiaali
+pending_fi: sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun mielestä semmonen spesiaali
+current_audio_time: 66.99
+
+[2026-07-06 10:25:53.489] TRANSLATION_REJECTED
+request_id: 9
+segment_reason: qwen_context_block
+segment_fi: sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun
+consume_fi: sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun
+translation_en: into 'sensori', but I always try to refer to it as a matrix sensor, because that's my
+mode: open_partial
+consume_end: 13
+consume_safe: False
+
+[2026-07-06 10:25:53.510] QWEN_SUBMIT
+request_id: 10
+trigger: after_qwen_reject
+segment_reason: qwen_context_block
+segment_wait_audio: 5.65
+segment_fi: sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun mielestä semmonen spesiaali
+lookahead_fi: (none)
+current_audio_time: 66.99
+
+[2026-07-06 10:25:53.828] ASR_COMMIT
+new_fi: sana,
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun mielestä semmonen spesiaali sana,
+pending_fi: sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun mielestä semmonen spesiaali sana,
+current_audio_time: 67.77
+
+[2026-07-06 10:25:54.352] ASR_COMMIT
+new_fi: joka
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun mielestä semmonen spesiaali sana, joka
+pending_fi: sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun mielestä semmonen spesiaali sana, joka
+current_audio_time: 68.31
+
+[2026-07-06 10:25:55.123] ASR_COMMIT
+new_fi: tarkoittaa nimenomaan
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun mielestä semmonen spesiaali sana, joka tarkoittaa nimenomaan
+pending_fi: sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun mielestä semmonen spesiaali sana, joka tarkoittaa nimenomaan
+current_audio_time: 68.84
+
+[2026-07-06 10:25:56.106] TRANSLATION_ACCEPTED
+request_id: 10
+segment_reason: qwen_context_block
+mode: complete_chunk
+fi: sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun mielestä semmonen spesiaali
+en: sensor, but I always try to refer to it as an image sensor, because in my opinion that is a more specific term
+subtitle_line: sensor, but I always try to refer to it as an image sensor, because in my opinion that is a more specific term
+qwen_wall_time: 2.32
+segment_wait_audio: 5.65
+approx_total_delay: 8.87
+
+[2026-07-06 10:25:56.822] ASR_COMMIT
+new_fi: sitä
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun mielestä semmonen spesiaali sana, joka tarkoittaa nimenomaan sitä
+pending_fi: sana, joka tarkoittaa nimenomaan sitä
+current_audio_time: 70.78
+
+[2026-07-06 10:25:57.861] ASR_COMMIT
+new_fi: komponenttia, jossa
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun mielestä semmonen spesiaali sana, joka tarkoittaa nimenomaan sitä komponenttia, jossa
+pending_fi: sana, joka tarkoittaa nimenomaan sitä komponenttia, jossa
+current_audio_time: 71.82
+
+[2026-07-06 10:25:58.413] ASR_COMMIT
+new_fi: se
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun mielestä semmonen spesiaali sana, joka tarkoittaa nimenomaan sitä komponenttia, jossa se
+pending_fi: sana, joka tarkoittaa nimenomaan sitä komponenttia, jossa se
+current_audio_time: 72.33
+
+[2026-07-06 10:25:58.933] ASR_COMMIT
+new_fi: kuvan muodostuminen
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun mielestä semmonen spesiaali sana, joka tarkoittaa nimenomaan sitä komponenttia, jossa se kuvan muodostuminen
+pending_fi: sana, joka tarkoittaa nimenomaan sitä komponenttia, jossa se kuvan muodostuminen
+current_audio_time: 72.91
+
+[2026-07-06 10:25:58.954] QWEN_SUBMIT
+request_id: 11
+trigger: asr_commit
+segment_reason: qwen_context_block
+segment_wait_audio: 3.30
+segment_fi: sana, joka tarkoittaa nimenomaan sitä komponenttia, jossa se kuvan muodostuminen
+lookahead_fi: (none)
+current_audio_time: 72.91
+
+[2026-07-06 10:26:00.349] ASR_COMMIT
+new_fi: siis
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun mielestä semmonen spesiaali sana, joka tarkoittaa nimenomaan sitä komponenttia, jossa se kuvan muodostuminen siis
+pending_fi: sana, joka tarkoittaa nimenomaan sitä komponenttia, jossa se kuvan muodostuminen siis
+current_audio_time: 73.95
+
+[2026-07-06 10:26:01.241] TRANSLATION_ACCEPTED
+request_id: 11
+segment_reason: qwen_context_block
+mode: complete_chunk
+fi: sana, joka tarkoittaa nimenomaan sitä komponenttia, jossa se kuvan muodostuminen
+en: term that specifically refers to the component where the image is formed
+subtitle_line: term that specifically refers to the component where the image is formed
+qwen_wall_time: 2.03
+segment_wait_audio: 3.30
+approx_total_delay: 6.24
+
+[2026-07-06 10:26:01.531] ASR_COMMIT
+new_fi: tapahtuu. Ja nyt kun
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun mielestä semmonen spesiaali sana, joka tarkoittaa nimenomaan sitä komponenttia, jossa se kuvan muodostuminen siis tapahtuu. Ja nyt kun
+pending_fi: siis tapahtuu. Ja nyt kun
+current_audio_time: 75.45
+
+[2026-07-06 10:26:02.747] ASR_COMMIT
+new_fi: me
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun mielestä semmonen spesiaali sana, joka tarkoittaa nimenomaan sitä komponenttia, jossa se kuvan muodostuminen siis tapahtuu. Ja nyt kun me
+pending_fi: siis tapahtuu. Ja nyt kun me
+current_audio_time: 76.75
+
+[2026-07-06 10:26:03.701] ASR_COMMIT
+new_fi: puhutaan
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun mielestä semmonen spesiaali sana, joka tarkoittaa nimenomaan sitä komponenttia, jossa se kuvan muodostuminen siis tapahtuu. Ja nyt kun me puhutaan
+pending_fi: siis tapahtuu. Ja nyt kun me puhutaan
+current_audio_time: 77.66
+
+[2026-07-06 10:26:05.231] ASR_COMMIT
+new_fi: kodennäkökameroista, niin
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun mielestä semmonen spesiaali sana, joka tarkoittaa nimenomaan sitä komponenttia, jossa se kuvan muodostuminen siis tapahtuu. Ja nyt kun me puhutaan kodennäkökameroista, niin
+pending_fi: siis tapahtuu. Ja nyt kun me puhutaan kodennäkökameroista, niin
+current_audio_time: 79.15
+
+[2026-07-06 10:26:05.738] ASR_COMMIT
+new_fi: meillä on
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun mielestä semmonen spesiaali sana, joka tarkoittaa nimenomaan sitä komponenttia, jossa se kuvan muodostuminen siis tapahtuu. Ja nyt kun me puhutaan kodennäkökameroista, niin meillä on
+pending_fi: siis tapahtuu. Ja nyt kun me puhutaan kodennäkökameroista, niin meillä on
+current_audio_time: 79.69
+
+[2026-07-06 10:26:05.767] QWEN_SUBMIT
+request_id: 12
+trigger: asr_commit
+segment_reason: qwen_context_block
+segment_wait_audio: 4.86
+segment_fi: siis tapahtuu. Ja nyt kun me puhutaan kodennäkökameroista, niin meillä on
+lookahead_fi: (none)
+current_audio_time: 79.69
+
+[2026-07-06 10:26:06.318] ASR_COMMIT
+new_fi: oikeastaan
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun mielestä semmonen spesiaali sana, joka tarkoittaa nimenomaan sitä komponenttia, jossa se kuvan muodostuminen siis tapahtuu. Ja nyt kun me puhutaan kodennäkökameroista, niin meillä on oikeastaan
+pending_fi: siis tapahtuu. Ja nyt kun me puhutaan kodennäkökameroista, niin meillä on oikeastaan
+current_audio_time: 80.24
+
+[2026-07-06 10:26:08.223] TRANSLATION_ACCEPTED
+request_id: 12
+segment_reason: qwen_context_block
+mode: open_partial
+fi: siis tapahtuu. Ja nyt kun me puhutaan kodennäkökameroista, niin meillä on
+en: takes place. And now that we are talking about machine vision cameras, we have
+subtitle_line: term that specifically refers to the component where the image is formed takes place. And now that we are talking about machine vision cameras, we have
+qwen_wall_time: 2.15
+segment_wait_audio: 4.86
+approx_total_delay: 7.91
+
+[2026-07-06 10:26:08.486] ASR_COMMIT
+new_fi: kaksi
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun mielestä semmonen spesiaali sana, joka tarkoittaa nimenomaan sitä komponenttia, jossa se kuvan muodostuminen siis tapahtuu. Ja nyt kun me puhutaan kodennäkökameroista, niin meillä on oikeastaan kaksi
+pending_fi: oikeastaan kaksi
+current_audio_time: 82.44
+
+[2026-07-06 10:26:10.545] ASR_COMMIT
+new_fi: pääkennotyyppiä, ja ne kennotyypit
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun mielestä semmonen spesiaali sana, joka tarkoittaa nimenomaan sitä komponenttia, jossa se kuvan muodostuminen siis tapahtuu. Ja nyt kun me puhutaan kodennäkökameroista, niin meillä on oikeastaan kaksi pääkennotyyppiä, ja ne kennotyypit
+pending_fi: oikeastaan kaksi pääkennotyyppiä, ja ne kennotyypit
+current_audio_time: 84.46
+
+[2026-07-06 10:26:12.013] ASR_COMMIT
+new_fi: ovat matriisikenno
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun mielestä semmonen spesiaali sana, joka tarkoittaa nimenomaan sitä komponenttia, jossa se kuvan muodostuminen siis tapahtuu. Ja nyt kun me puhutaan kodennäkökameroista, niin meillä on oikeastaan kaksi pääkennotyyppiä, ja ne kennotyypit ovat matriisikenno
+pending_fi: oikeastaan kaksi pääkennotyyppiä, ja ne kennotyypit ovat matriisikenno
+current_audio_time: 85.97
+
+[2026-07-06 10:26:13.980] ASR_COMMIT
+new_fi: ja sitten
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun mielestä semmonen spesiaali sana, joka tarkoittaa nimenomaan sitä komponenttia, jossa se kuvan muodostuminen siis tapahtuu. Ja nyt kun me puhutaan kodennäkökameroista, niin meillä on oikeastaan kaksi pääkennotyyppiä, ja ne kennotyypit ovat matriisikenno ja sitten
+pending_fi: oikeastaan kaksi pääkennotyyppiä, ja ne kennotyypit ovat matriisikenno ja sitten
+current_audio_time: 87.94
+
+[2026-07-06 10:26:13.984] QWEN_SUBMIT
+request_id: 13
+trigger: asr_commit
+segment_reason: catchup_context_block
+segment_wait_audio: 6.22
+segment_fi: oikeastaan kaksi pääkennotyyppiä, ja ne kennotyypit ovat matriisikenno ja sitten
+lookahead_fi: (none)
+current_audio_time: 87.94
+
+[2026-07-06 10:26:16.210] ASR_COMMIT
+new_fi: viivakenttä. Ja
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun mielestä semmonen spesiaali sana, joka tarkoittaa nimenomaan sitä komponenttia, jossa se kuvan muodostuminen siis tapahtuu. Ja nyt kun me puhutaan kodennäkökameroista, niin meillä on oikeastaan kaksi pääkennotyyppiä, ja ne kennotyypit ovat matriisikenno ja sitten viivakenttä. Ja
+pending_fi: oikeastaan kaksi pääkennotyyppiä, ja ne kennotyypit ovat matriisikenno ja sitten viivakenttä. Ja
+current_audio_time: 90.09
+
+[2026-07-06 10:26:16.490] TRANSLATION_ACCEPTED
+request_id: 13
+segment_reason: catchup_context_block
+mode: open_partial
+fi: oikeastaan kaksi pääkennotyyppiä, ja ne kennotyypit ovat matriisikenno ja sitten
+en: actually two main types of sensors, and those sensor types are matrix sensors and then
+subtitle_line: term that specifically refers to the component where the image is formed takes place. And now that we are talking about machine vision cameras, we have actually two main types of sensors, and those sensor types are matrix sensors and then
+qwen_wall_time: 2.16
+segment_wait_audio: 6.22
+approx_total_delay: 9.29
+
+[2026-07-06 10:26:17.189] ASR_COMMIT
+new_fi: jos katsotaan,
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun mielestä semmonen spesiaali sana, joka tarkoittaa nimenomaan sitä komponenttia, jossa se kuvan muodostuminen siis tapahtuu. Ja nyt kun me puhutaan kodennäkökameroista, niin meillä on oikeastaan kaksi pääkennotyyppiä, ja ne kennotyypit ovat matriisikenno ja sitten viivakenttä. Ja jos katsotaan,
+pending_fi: viivakenttä. Ja jos katsotaan,
+current_audio_time: 91.15
+
+[2026-07-06 10:26:17.707] ASR_COMMIT
+new_fi: mitä eroa
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun mielestä semmonen spesiaali sana, joka tarkoittaa nimenomaan sitä komponenttia, jossa se kuvan muodostuminen siis tapahtuu. Ja nyt kun me puhutaan kodennäkökameroista, niin meillä on oikeastaan kaksi pääkennotyyppiä, ja ne kennotyypit ovat matriisikenno ja sitten viivakenttä. Ja jos katsotaan, mitä eroa
+pending_fi: viivakenttä. Ja jos katsotaan, mitä eroa
+current_audio_time: 91.64
+
+[2026-07-06 10:26:18.721] ASR_COMMIT
+new_fi: näillä
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun mielestä semmonen spesiaali sana, joka tarkoittaa nimenomaan sitä komponenttia, jossa se kuvan muodostuminen siis tapahtuu. Ja nyt kun me puhutaan kodennäkökameroista, niin meillä on oikeastaan kaksi pääkennotyyppiä, ja ne kennotyypit ovat matriisikenno ja sitten viivakenttä. Ja jos katsotaan, mitä eroa näillä
+pending_fi: viivakenttä. Ja jos katsotaan, mitä eroa näillä
+current_audio_time: 92.65
+
+[2026-07-06 10:26:19.242] ASR_COMMIT
+new_fi: matriisikennolla
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun mielestä semmonen spesiaali sana, joka tarkoittaa nimenomaan sitä komponenttia, jossa se kuvan muodostuminen siis tapahtuu. Ja nyt kun me puhutaan kodennäkökameroista, niin meillä on oikeastaan kaksi pääkennotyyppiä, ja ne kennotyypit ovat matriisikenno ja sitten viivakenttä. Ja jos katsotaan, mitä eroa näillä matriisikennolla
+pending_fi: viivakenttä. Ja jos katsotaan, mitä eroa näillä matriisikennolla
+current_audio_time: 93.16
+
+[2026-07-06 10:26:20.358] ASR_COMMIT
+new_fi: ja viivakennolla
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun mielestä semmonen spesiaali sana, joka tarkoittaa nimenomaan sitä komponenttia, jossa se kuvan muodostuminen siis tapahtuu. Ja nyt kun me puhutaan kodennäkökameroista, niin meillä on oikeastaan kaksi pääkennotyyppiä, ja ne kennotyypit ovat matriisikenno ja sitten viivakenttä. Ja jos katsotaan, mitä eroa näillä matriisikennolla ja viivakennolla
+pending_fi: viivakenttä. Ja jos katsotaan, mitä eroa näillä matriisikennolla ja viivakennolla
+current_audio_time: 94.20
+
+[2026-07-06 10:26:20.363] QWEN_SUBMIT
+request_id: 14
+trigger: asr_commit
+segment_reason: qwen_context_block
+segment_wait_audio: 4.11
+segment_fi: viivakenttä. Ja jos katsotaan, mitä eroa näillä matriisikennolla ja viivakennolla
+lookahead_fi: (none)
+current_audio_time: 94.20
+
+[2026-07-06 10:26:21.026] ASR_COMMIT
+new_fi: ja
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun mielestä semmonen spesiaali sana, joka tarkoittaa nimenomaan sitä komponenttia, jossa se kuvan muodostuminen siis tapahtuu. Ja nyt kun me puhutaan kodennäkökameroista, niin meillä on oikeastaan kaksi pääkennotyyppiä, ja ne kennotyypit ovat matriisikenno ja sitten viivakenttä. Ja jos katsotaan, mitä eroa näillä matriisikennolla ja viivakennolla ja
+pending_fi: viivakenttä. Ja jos katsotaan, mitä eroa näillä matriisikennolla ja viivakennolla ja
+current_audio_time: 94.82
+
+[2026-07-06 10:26:22.575] ASR_COMMIT
+new_fi: toisaalta
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun mielestä semmonen spesiaali sana, joka tarkoittaa nimenomaan sitä komponenttia, jossa se kuvan muodostuminen siis tapahtuu. Ja nyt kun me puhutaan kodennäkökameroista, niin meillä on oikeastaan kaksi pääkennotyyppiä, ja ne kennotyypit ovat matriisikenno ja sitten viivakenttä. Ja jos katsotaan, mitä eroa näillä matriisikennolla ja viivakennolla ja toisaalta
+pending_fi: viivakenttä. Ja jos katsotaan, mitä eroa näillä matriisikennolla ja viivakennolla ja toisaalta
+current_audio_time: 96.40
+
+[2026-07-06 10:26:22.846] TRANSLATION_ACCEPTED
+request_id: 14
+segment_reason: qwen_context_block
+mode: open_partial
+fi: viivakenttä. Ja jos katsotaan, mitä eroa näillä matriisikennolla ja viivakennolla
+en: line sensors. And if we look at what the difference is between these matrix sensors and line sensors
+subtitle_line: term that specifically refers to the component where the image is formed takes place. And now that we are talking about machine vision cameras, we have actually two main types of sensors, and those sensor types are matrix sensors and then line sensors. And if we look at what the difference is between these matrix sensors and line sensors
+qwen_wall_time: 2.19
+segment_wait_audio: 4.11
+approx_total_delay: 7.20
+
+[2026-07-06 10:26:23.132] ASR_COMMIT
+new_fi: sitten taas matriisi kameralla.
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun mielestä semmonen spesiaali sana, joka tarkoittaa nimenomaan sitä komponenttia, jossa se kuvan muodostuminen siis tapahtuu. Ja nyt kun me puhutaan kodennäkökameroista, niin meillä on oikeastaan kaksi pääkennotyyppiä, ja ne kennotyypit ovat matriisikenno ja sitten viivakenttä. Ja jos katsotaan, mitä eroa näillä matriisikennolla ja viivakennolla ja toisaalta sitten taas matriisi kameralla.
+pending_fi: ja toisaalta sitten taas matriisi kameralla.
+current_audio_time: 97.04
+
+[2026-07-06 10:26:24.155] ASR_COMMIT
+new_fi: ja viivakameralla
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun mielestä semmonen spesiaali sana, joka tarkoittaa nimenomaan sitä komponenttia, jossa se kuvan muodostuminen siis tapahtuu. Ja nyt kun me puhutaan kodennäkökameroista, niin meillä on oikeastaan kaksi pääkennotyyppiä, ja ne kennotyypit ovat matriisikenno ja sitten viivakenttä. Ja jos katsotaan, mitä eroa näillä matriisikennolla ja viivakennolla ja toisaalta sitten taas matriisi kameralla. ja viivakameralla
+pending_fi: ja toisaalta sitten taas matriisi kameralla. ja viivakameralla
+current_audio_time: 98.08
+
+[2026-07-06 10:26:25.125] ASR_COMMIT
+new_fi: on
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun mielestä semmonen spesiaali sana, joka tarkoittaa nimenomaan sitä komponenttia, jossa se kuvan muodostuminen siis tapahtuu. Ja nyt kun me puhutaan kodennäkökameroista, niin meillä on oikeastaan kaksi pääkennotyyppiä, ja ne kennotyypit ovat matriisikenno ja sitten viivakenttä. Ja jos katsotaan, mitä eroa näillä matriisikennolla ja viivakennolla ja toisaalta sitten taas matriisi kameralla. ja viivakameralla on
+pending_fi: ja toisaalta sitten taas matriisi kameralla. ja viivakameralla on
+current_audio_time: 99.06
+
+[2026-07-06 10:26:25.606] ASR_COMMIT
+new_fi: esimerkiksi nyt
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun mielestä semmonen spesiaali sana, joka tarkoittaa nimenomaan sitä komponenttia, jossa se kuvan muodostuminen siis tapahtuu. Ja nyt kun me puhutaan kodennäkökameroista, niin meillä on oikeastaan kaksi pääkennotyyppiä, ja ne kennotyypit ovat matriisikenno ja sitten viivakenttä. Ja jos katsotaan, mitä eroa näillä matriisikennolla ja viivakennolla ja toisaalta sitten taas matriisi kameralla. ja viivakameralla on esimerkiksi nyt
+pending_fi: ja toisaalta sitten taas matriisi kameralla. ja viivakameralla on esimerkiksi nyt
+current_audio_time: 99.55
+
+[2026-07-06 10:26:25.611] QWEN_SUBMIT
+request_id: 15
+trigger: asr_commit
+segment_reason: qwen_context_block
+segment_wait_audio: 3.15
+segment_fi: ja toisaalta sitten taas matriisi kameralla. ja viivakameralla on esimerkiksi nyt
+lookahead_fi: (none)
+current_audio_time: 99.55
+
+[2026-07-06 10:26:26.118] ASR_COMMIT
+new_fi: vaikka
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun mielestä semmonen spesiaali sana, joka tarkoittaa nimenomaan sitä komponenttia, jossa se kuvan muodostuminen siis tapahtuu. Ja nyt kun me puhutaan kodennäkökameroista, niin meillä on oikeastaan kaksi pääkennotyyppiä, ja ne kennotyypit ovat matriisikenno ja sitten viivakenttä. Ja jos katsotaan, mitä eroa näillä matriisikennolla ja viivakennolla ja toisaalta sitten taas matriisi kameralla. ja viivakameralla on esimerkiksi nyt vaikka
+pending_fi: ja toisaalta sitten taas matriisi kameralla. ja viivakameralla on esimerkiksi nyt vaikka
+current_audio_time: 100.04
+
+[2026-07-06 10:26:27.011] ASR_COMMIT
+new_fi: osana
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun mielestä semmonen spesiaali sana, joka tarkoittaa nimenomaan sitä komponenttia, jossa se kuvan muodostuminen siis tapahtuu. Ja nyt kun me puhutaan kodennäkökameroista, niin meillä on oikeastaan kaksi pääkennotyyppiä, ja ne kennotyypit ovat matriisikenno ja sitten viivakenttä. Ja jos katsotaan, mitä eroa näillä matriisikennolla ja viivakennolla ja toisaalta sitten taas matriisi kameralla. ja viivakameralla on esimerkiksi nyt vaikka osana
+pending_fi: ja toisaalta sitten taas matriisi kameralla. ja viivakameralla on esimerkiksi nyt vaikka osana
+current_audio_time: 100.55
+
+[2026-07-06 10:26:27.763] ASR_COMMIT
+new_fi: siellä
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun mielestä semmonen spesiaali sana, joka tarkoittaa nimenomaan sitä komponenttia, jossa se kuvan muodostuminen siis tapahtuu. Ja nyt kun me puhutaan kodennäkökameroista, niin meillä on oikeastaan kaksi pääkennotyyppiä, ja ne kennotyypit ovat matriisikenno ja sitten viivakenttä. Ja jos katsotaan, mitä eroa näillä matriisikennolla ja viivakennolla ja toisaalta sitten taas matriisi kameralla. ja viivakameralla on esimerkiksi nyt vaikka osana siellä
+pending_fi: ja toisaalta sitten taas matriisi kameralla. ja viivakameralla on esimerkiksi nyt vaikka osana siellä
+current_audio_time: 101.45
+
+[2026-07-06 10:26:28.034] TRANSLATION_ACCEPTED
+request_id: 15
+segment_reason: qwen_context_block
+mode: open_partial
+fi: ja toisaalta sitten taas matriisi kameralla. ja viivakameralla on esimerkiksi nyt
+en: and on the other hand, with a matrix camera. And for example, right now, with a line camera
+subtitle_line: term that specifically refers to the component where the image is formed takes place. And now that we are talking about machine vision cameras, we have actually two main types of sensors, and those sensor types are matrix sensors and then line sensors. And if we look at what the difference is between these matrix sensors and line sensors and on the other hand, with a matrix camera. And for example, right now, with a line camera
+qwen_wall_time: 2.21
+segment_wait_audio: 3.15
+approx_total_delay: 6.26
+
+[2026-07-06 10:26:28.806] ASR_COMMIT
+new_fi: linjastoa
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun mielestä semmonen spesiaali sana, joka tarkoittaa nimenomaan sitä komponenttia, jossa se kuvan muodostuminen siis tapahtuu. Ja nyt kun me puhutaan kodennäkökameroista, niin meillä on oikeastaan kaksi pääkennotyyppiä, ja ne kennotyypit ovat matriisikenno ja sitten viivakenttä. Ja jos katsotaan, mitä eroa näillä matriisikennolla ja viivakennolla ja toisaalta sitten taas matriisi kameralla. ja viivakameralla on esimerkiksi nyt vaikka osana siellä linjastoa
+pending_fi: vaikka osana siellä linjastoa
+current_audio_time: 102.73
+
+[2026-07-06 10:26:29.791] ASR_COMMIT
+new_fi: tapahtuvassa
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun mielestä semmonen spesiaali sana, joka tarkoittaa nimenomaan sitä komponenttia, jossa se kuvan muodostuminen siis tapahtuu. Ja nyt kun me puhutaan kodennäkökameroista, niin meillä on oikeastaan kaksi pääkennotyyppiä, ja ne kennotyypit ovat matriisikenno ja sitten viivakenttä. Ja jos katsotaan, mitä eroa näillä matriisikennolla ja viivakennolla ja toisaalta sitten taas matriisi kameralla. ja viivakameralla on esimerkiksi nyt vaikka osana siellä linjastoa tapahtuvassa
+pending_fi: vaikka osana siellä linjastoa tapahtuvassa
+current_audio_time: 103.73
+
+[2026-07-06 10:26:31.717] ASR_COMMIT
+new_fi: kuvauksessa.
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun mielestä semmonen spesiaali sana, joka tarkoittaa nimenomaan sitä komponenttia, jossa se kuvan muodostuminen siis tapahtuu. Ja nyt kun me puhutaan kodennäkökameroista, niin meillä on oikeastaan kaksi pääkennotyyppiä, ja ne kennotyypit ovat matriisikenno ja sitten viivakenttä. Ja jos katsotaan, mitä eroa näillä matriisikennolla ja viivakennolla ja toisaalta sitten taas matriisi kameralla. ja viivakameralla on esimerkiksi nyt vaikka osana siellä linjastoa tapahtuvassa kuvauksessa.
+pending_fi: vaikka osana siellä linjastoa tapahtuvassa kuvauksessa.
+current_audio_time: 105.60
+
+[2026-07-06 10:26:32.214] ASR_COMMIT
+new_fi: matriisikennolla
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun mielestä semmonen spesiaali sana, joka tarkoittaa nimenomaan sitä komponenttia, jossa se kuvan muodostuminen siis tapahtuu. Ja nyt kun me puhutaan kodennäkökameroista, niin meillä on oikeastaan kaksi pääkennotyyppiä, ja ne kennotyypit ovat matriisikenno ja sitten viivakenttä. Ja jos katsotaan, mitä eroa näillä matriisikennolla ja viivakennolla ja toisaalta sitten taas matriisi kameralla. ja viivakameralla on esimerkiksi nyt vaikka osana siellä linjastoa tapahtuvassa kuvauksessa. matriisikennolla
+pending_fi: vaikka osana siellä linjastoa tapahtuvassa kuvauksessa. matriisikennolla
+current_audio_time: 106.14
+
+[2026-07-06 10:26:32.723] ASR_COMMIT
+new_fi: me saadaan
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun mielestä semmonen spesiaali sana, joka tarkoittaa nimenomaan sitä komponenttia, jossa se kuvan muodostuminen siis tapahtuu. Ja nyt kun me puhutaan kodennäkökameroista, niin meillä on oikeastaan kaksi pääkennotyyppiä, ja ne kennotyypit ovat matriisikenno ja sitten viivakenttä. Ja jos katsotaan, mitä eroa näillä matriisikennolla ja viivakennolla ja toisaalta sitten taas matriisi kameralla. ja viivakameralla on esimerkiksi nyt vaikka osana siellä linjastoa tapahtuvassa kuvauksessa. matriisikennolla me saadaan
+pending_fi: vaikka osana siellä linjastoa tapahtuvassa kuvauksessa. matriisikennolla me saadaan
+current_audio_time: 106.65
+
+[2026-07-06 10:26:33.704] ASR_COMMIT
+new_fi: tällainen
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun mielestä semmonen spesiaali sana, joka tarkoittaa nimenomaan sitä komponenttia, jossa se kuvan muodostuminen siis tapahtuu. Ja nyt kun me puhutaan kodennäkökameroista, niin meillä on oikeastaan kaksi pääkennotyyppiä, ja ne kennotyypit ovat matriisikenno ja sitten viivakenttä. Ja jos katsotaan, mitä eroa näillä matriisikennolla ja viivakennolla ja toisaalta sitten taas matriisi kameralla. ja viivakameralla on esimerkiksi nyt vaikka osana siellä linjastoa tapahtuvassa kuvauksessa. matriisikennolla me saadaan tällainen
+pending_fi: vaikka osana siellä linjastoa tapahtuvassa kuvauksessa. matriisikennolla me saadaan tällainen
+current_audio_time: 107.63
+
+[2026-07-06 10:26:33.733] QWEN_SUBMIT
+request_id: 16
+trigger: asr_commit
+segment_reason: catchup_context_block
+segment_wait_audio: 6.18
+segment_fi: vaikka osana siellä linjastoa tapahtuvassa kuvauksessa. matriisikennolla me saadaan tällainen
+lookahead_fi: (none)
+current_audio_time: 107.63
+
+[2026-07-06 10:26:34.219] ASR_COMMIT
+new_fi: kaksulotteinen
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun mielestä semmonen spesiaali sana, joka tarkoittaa nimenomaan sitä komponenttia, jossa se kuvan muodostuminen siis tapahtuu. Ja nyt kun me puhutaan kodennäkökameroista, niin meillä on oikeastaan kaksi pääkennotyyppiä, ja ne kennotyypit ovat matriisikenno ja sitten viivakenttä. Ja jos katsotaan, mitä eroa näillä matriisikennolla ja viivakennolla ja toisaalta sitten taas matriisi kameralla. ja viivakameralla on esimerkiksi nyt vaikka osana siellä linjastoa tapahtuvassa kuvauksessa. matriisikennolla me saadaan tällainen kaksulotteinen
+pending_fi: vaikka osana siellä linjastoa tapahtuvassa kuvauksessa. matriisikennolla me saadaan tällainen kaksulotteinen
+current_audio_time: 108.16
+
+[2026-07-06 10:26:35.907] ASR_COMMIT
+new_fi: kuva, eli siellä kuvalla on
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun mielestä semmonen spesiaali sana, joka tarkoittaa nimenomaan sitä komponenttia, jossa se kuvan muodostuminen siis tapahtuu. Ja nyt kun me puhutaan kodennäkökameroista, niin meillä on oikeastaan kaksi pääkennotyyppiä, ja ne kennotyypit ovat matriisikenno ja sitten viivakenttä. Ja jos katsotaan, mitä eroa näillä matriisikennolla ja viivakennolla ja toisaalta sitten taas matriisi kameralla. ja viivakameralla on esimerkiksi nyt vaikka osana siellä linjastoa tapahtuvassa kuvauksessa. matriisikennolla me saadaan tällainen kaksulotteinen kuva, eli siellä kuvalla on
+pending_fi: vaikka osana siellä linjastoa tapahtuvassa kuvauksessa. matriisikennolla me saadaan tällainen kaksulotteinen kuva, eli siellä kuvalla on
+current_audio_time: 109.48
+
+[2026-07-06 10:26:36.172] TRANSLATION_ACCEPTED
+request_id: 16
+segment_reason: catchup_context_block
+mode: open_partial
+fi: vaikka osana siellä linjastoa tapahtuvassa kuvauksessa. matriisikennolla me saadaan tällainen
+en: for instance in imaging within a production line. With a matrix sensor, we get this kind of
+subtitle_line: term that specifically refers to the component where the image is formed takes place. And now that we are talking about machine vision cameras, we have actually two main types of sensors, and those sensor types are matrix sensors and then line sensors. And if we look at what the difference is between these matrix sensors and line sensors and on the other hand, with a matrix camera. And for example, right now, with a line camera for instance in imaging within a production line. With a matrix sensor, we get this kind of
+qwen_wall_time: 2.17
+segment_wait_audio: 6.18
+approx_total_delay: 9.25
+
+[2026-07-06 10:26:36.435] ASR_COMMIT
+new_fi: joku
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun mielestä semmonen spesiaali sana, joka tarkoittaa nimenomaan sitä komponenttia, jossa se kuvan muodostuminen siis tapahtuu. Ja nyt kun me puhutaan kodennäkökameroista, niin meillä on oikeastaan kaksi pääkennotyyppiä, ja ne kennotyypit ovat matriisikenno ja sitten viivakenttä. Ja jos katsotaan, mitä eroa näillä matriisikennolla ja viivakennolla ja toisaalta sitten taas matriisi kameralla. ja viivakameralla on esimerkiksi nyt vaikka osana siellä linjastoa tapahtuvassa kuvauksessa. matriisikennolla me saadaan tällainen kaksulotteinen kuva, eli siellä kuvalla on joku
+pending_fi: kaksulotteinen kuva, eli siellä kuvalla on joku
+current_audio_time: 110.33
+
+[2026-07-06 10:26:36.940] ASR_COMMIT
+new_fi: leveys
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun mielestä semmonen spesiaali sana, joka tarkoittaa nimenomaan sitä komponenttia, jossa se kuvan muodostuminen siis tapahtuu. Ja nyt kun me puhutaan kodennäkökameroista, niin meillä on oikeastaan kaksi pääkennotyyppiä, ja ne kennotyypit ovat matriisikenno ja sitten viivakenttä. Ja jos katsotaan, mitä eroa näillä matriisikennolla ja viivakennolla ja toisaalta sitten taas matriisi kameralla. ja viivakameralla on esimerkiksi nyt vaikka osana siellä linjastoa tapahtuvassa kuvauksessa. matriisikennolla me saadaan tällainen kaksulotteinen kuva, eli siellä kuvalla on joku leveys
+pending_fi: kaksulotteinen kuva, eli siellä kuvalla on joku leveys
+current_audio_time: 110.85
+
+[2026-07-06 10:26:37.409] ASR_COMMIT
+new_fi: ja
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun mielestä semmonen spesiaali sana, joka tarkoittaa nimenomaan sitä komponenttia, jossa se kuvan muodostuminen siis tapahtuu. Ja nyt kun me puhutaan kodennäkökameroista, niin meillä on oikeastaan kaksi pääkennotyyppiä, ja ne kennotyypit ovat matriisikenno ja sitten viivakenttä. Ja jos katsotaan, mitä eroa näillä matriisikennolla ja viivakennolla ja toisaalta sitten taas matriisi kameralla. ja viivakameralla on esimerkiksi nyt vaikka osana siellä linjastoa tapahtuvassa kuvauksessa. matriisikennolla me saadaan tällainen kaksulotteinen kuva, eli siellä kuvalla on joku leveys ja
+pending_fi: kaksulotteinen kuva, eli siellä kuvalla on joku leveys ja
+current_audio_time: 111.36
+
+[2026-07-06 10:26:37.897] ASR_COMMIT
+new_fi: joku
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun mielestä semmonen spesiaali sana, joka tarkoittaa nimenomaan sitä komponenttia, jossa se kuvan muodostuminen siis tapahtuu. Ja nyt kun me puhutaan kodennäkökameroista, niin meillä on oikeastaan kaksi pääkennotyyppiä, ja ne kennotyypit ovat matriisikenno ja sitten viivakenttä. Ja jos katsotaan, mitä eroa näillä matriisikennolla ja viivakennolla ja toisaalta sitten taas matriisi kameralla. ja viivakameralla on esimerkiksi nyt vaikka osana siellä linjastoa tapahtuvassa kuvauksessa. matriisikennolla me saadaan tällainen kaksulotteinen kuva, eli siellä kuvalla on joku leveys ja joku
+pending_fi: kaksulotteinen kuva, eli siellä kuvalla on joku leveys ja joku
+current_audio_time: 111.83
+
+[2026-07-06 10:26:37.905] QWEN_SUBMIT
+request_id: 17
+trigger: asr_commit
+segment_reason: qwen_context_block
+segment_wait_audio: 2.34
+segment_fi: kaksulotteinen kuva, eli siellä kuvalla on joku leveys ja joku
+lookahead_fi: (none)
+current_audio_time: 111.83
+
+[2026-07-06 10:26:39.363] ASR_COMMIT
+new_fi: korkeus.
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun mielestä semmonen spesiaali sana, joka tarkoittaa nimenomaan sitä komponenttia, jossa se kuvan muodostuminen siis tapahtuu. Ja nyt kun me puhutaan kodennäkökameroista, niin meillä on oikeastaan kaksi pääkennotyyppiä, ja ne kennotyypit ovat matriisikenno ja sitten viivakenttä. Ja jos katsotaan, mitä eroa näillä matriisikennolla ja viivakennolla ja toisaalta sitten taas matriisi kameralla. ja viivakameralla on esimerkiksi nyt vaikka osana siellä linjastoa tapahtuvassa kuvauksessa. matriisikennolla me saadaan tällainen kaksulotteinen kuva, eli siellä kuvalla on joku leveys ja joku korkeus.
+pending_fi: kaksulotteinen kuva, eli siellä kuvalla on joku leveys ja joku korkeus.
+current_audio_time: 112.79
+
+[2026-07-06 10:26:40.024] ASR_COMMIT
+new_fi: Otetaan yhden
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun mielestä semmonen spesiaali sana, joka tarkoittaa nimenomaan sitä komponenttia, jossa se kuvan muodostuminen siis tapahtuu. Ja nyt kun me puhutaan kodennäkökameroista, niin meillä on oikeastaan kaksi pääkennotyyppiä, ja ne kennotyypit ovat matriisikenno ja sitten viivakenttä. Ja jos katsotaan, mitä eroa näillä matriisikennolla ja viivakennolla ja toisaalta sitten taas matriisi kameralla. ja viivakameralla on esimerkiksi nyt vaikka osana siellä linjastoa tapahtuvassa kuvauksessa. matriisikennolla me saadaan tällainen kaksulotteinen kuva, eli siellä kuvalla on joku leveys ja joku korkeus. Otetaan yhden
+pending_fi: kaksulotteinen kuva, eli siellä kuvalla on joku leveys ja joku korkeus. Otetaan yhden
+current_audio_time: 113.77
+
+[2026-07-06 10:26:40.280] TRANSLATION_ACCEPTED
+request_id: 17
+segment_reason: qwen_context_block
+mode: open_partial
+fi: kaksulotteinen kuva, eli siellä kuvalla on joku leveys ja joku
+en: two-dimensional image, meaning the image has some width and some
+subtitle_line: term that specifically refers to the component where the image is formed takes place. And now that we are talking about machine vision cameras, we have actually two main types of sensors, and those sensor types are matrix sensors and then line sensors. And if we look at what the difference is between these matrix sensors and line sensors and on the other hand, with a matrix camera. And for example, right now, with a line camera for instance in imaging within a production line. With a matrix sensor, we get this kind of two-dimensional image, meaning the image has some width and some
+qwen_wall_time: 2.06
+segment_wait_audio: 2.34
+approx_total_delay: 5.30
+
+[2026-07-06 10:26:40.563] ASR_COMMIT
+new_fi: kertaan
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun mielestä semmonen spesiaali sana, joka tarkoittaa nimenomaan sitä komponenttia, jossa se kuvan muodostuminen siis tapahtuu. Ja nyt kun me puhutaan kodennäkökameroista, niin meillä on oikeastaan kaksi pääkennotyyppiä, ja ne kennotyypit ovat matriisikenno ja sitten viivakenttä. Ja jos katsotaan, mitä eroa näillä matriisikennolla ja viivakennolla ja toisaalta sitten taas matriisi kameralla. ja viivakameralla on esimerkiksi nyt vaikka osana siellä linjastoa tapahtuvassa kuvauksessa. matriisikennolla me saadaan tällainen kaksulotteinen kuva, eli siellä kuvalla on joku leveys ja joku korkeus. Otetaan yhden kertaan
+pending_fi: korkeus. Otetaan yhden kertaan
+current_audio_time: 114.45
+
+[2026-07-06 10:26:42.594] ASR_FINAL_FLUSH
+new_fi: kokonaisesta alueesta kuva.
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun mielestä semmonen spesiaali sana, joka tarkoittaa nimenomaan sitä komponenttia, jossa se kuvan muodostuminen siis tapahtuu. Ja nyt kun me puhutaan kodennäkökameroista, niin meillä on oikeastaan kaksi pääkennotyyppiä, ja ne kennotyypit ovat matriisikenno ja sitten viivakenttä. Ja jos katsotaan, mitä eroa näillä matriisikennolla ja viivakennolla ja toisaalta sitten taas matriisi kameralla. ja viivakameralla on esimerkiksi nyt vaikka osana siellä linjastoa tapahtuvassa kuvauksessa. matriisikennolla me saadaan tällainen kaksulotteinen kuva, eli siellä kuvalla on joku leveys ja joku korkeus. Otetaan yhden kertaan kokonaisesta alueesta kuva.
+pending_fi: korkeus. Otetaan yhden kertaan kokonaisesta alueesta kuva.
+current_audio_time: 116.75
+
+[2026-07-06 10:26:42.608] QWEN_SUBMIT
+request_id: 18
+trigger: final_silence_flush
+segment_reason: final_flush
+segment_wait_audio: 2.98
+segment_fi: korkeus. Otetaan yhden kertaan kokonaisesta alueesta kuva.
+lookahead_fi: (none)
+current_audio_time: 116.75
+
+[2026-07-06 10:26:44.942] TRANSLATION_ACCEPTED
+request_id: 18
+segment_reason: final_flush
+mode: complete_chunk
+fi: korkeus. Otetaan yhden kertaan kokonaisesta alueesta kuva.
+en: height. We capture an image of the entire area at once.
+subtitle_line: term that specifically refers to the component where the image is formed takes place. And now that we are talking about machine vision cameras, we have actually two main types of sensors, and those sensor types are matrix sensors and then line sensors. And if we look at what the difference is between these matrix sensors and line sensors and on the other hand, with a matrix camera. And for example, right now, with a line camera for instance in imaging within a production line. With a matrix sensor, we get this kind of two-dimensional image, meaning the image has some width and some height. We capture an image of the entire area at once.
+qwen_wall_time: 2.12
+segment_wait_audio: 2.98
+approx_total_delay: 6.00
+
+[2026-07-06 10:26:45.174] ASR_COMMIT
+new_fi: Mitä
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun mielestä semmonen spesiaali sana, joka tarkoittaa nimenomaan sitä komponenttia, jossa se kuvan muodostuminen siis tapahtuu. Ja nyt kun me puhutaan kodennäkökameroista, niin meillä on oikeastaan kaksi pääkennotyyppiä, ja ne kennotyypit ovat matriisikenno ja sitten viivakenttä. Ja jos katsotaan, mitä eroa näillä matriisikennolla ja viivakennolla ja toisaalta sitten taas matriisi kameralla. ja viivakameralla on esimerkiksi nyt vaikka osana siellä linjastoa tapahtuvassa kuvauksessa. matriisikennolla me saadaan tällainen kaksulotteinen kuva, eli siellä kuvalla on joku leveys ja joku korkeus. Otetaan yhden kertaan kokonaisesta alueesta kuva. Mitä
+pending_fi: Mitä
+current_audio_time: 119.09
+
+[2026-07-06 10:26:45.637] ASR_COMMIT
+new_fi: nopeammin
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun mielestä semmonen spesiaali sana, joka tarkoittaa nimenomaan sitä komponenttia, jossa se kuvan muodostuminen siis tapahtuu. Ja nyt kun me puhutaan kodennäkökameroista, niin meillä on oikeastaan kaksi pääkennotyyppiä, ja ne kennotyypit ovat matriisikenno ja sitten viivakenttä. Ja jos katsotaan, mitä eroa näillä matriisikennolla ja viivakennolla ja toisaalta sitten taas matriisi kameralla. ja viivakameralla on esimerkiksi nyt vaikka osana siellä linjastoa tapahtuvassa kuvauksessa. matriisikennolla me saadaan tällainen kaksulotteinen kuva, eli siellä kuvalla on joku leveys ja joku korkeus. Otetaan yhden kertaan kokonaisesta alueesta kuva. Mitä nopeammin
+pending_fi: Mitä nopeammin
+current_audio_time: 119.56
+
+[2026-07-06 10:26:47.018] ASR_COMMIT
+new_fi: tämä
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun mielestä semmonen spesiaali sana, joka tarkoittaa nimenomaan sitä komponenttia, jossa se kuvan muodostuminen siis tapahtuu. Ja nyt kun me puhutaan kodennäkökameroista, niin meillä on oikeastaan kaksi pääkennotyyppiä, ja ne kennotyypit ovat matriisikenno ja sitten viivakenttä. Ja jos katsotaan, mitä eroa näillä matriisikennolla ja viivakennolla ja toisaalta sitten taas matriisi kameralla. ja viivakameralla on esimerkiksi nyt vaikka osana siellä linjastoa tapahtuvassa kuvauksessa. matriisikennolla me saadaan tällainen kaksulotteinen kuva, eli siellä kuvalla on joku leveys ja joku korkeus. Otetaan yhden kertaan kokonaisesta alueesta kuva. Mitä nopeammin tämä
+pending_fi: Mitä nopeammin tämä
+current_audio_time: 120.95
+
+[2026-07-06 10:26:47.543] ASR_COMMIT
+new_fi: kuljetin esimerkiksi tässä
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun mielestä semmonen spesiaali sana, joka tarkoittaa nimenomaan sitä komponenttia, jossa se kuvan muodostuminen siis tapahtuu. Ja nyt kun me puhutaan kodennäkökameroista, niin meillä on oikeastaan kaksi pääkennotyyppiä, ja ne kennotyypit ovat matriisikenno ja sitten viivakenttä. Ja jos katsotaan, mitä eroa näillä matriisikennolla ja viivakennolla ja toisaalta sitten taas matriisi kameralla. ja viivakameralla on esimerkiksi nyt vaikka osana siellä linjastoa tapahtuvassa kuvauksessa. matriisikennolla me saadaan tällainen kaksulotteinen kuva, eli siellä kuvalla on joku leveys ja joku korkeus. Otetaan yhden kertaan kokonaisesta alueesta kuva. Mitä nopeammin... tämä kuljetin esimerkiksi tässä
+pending_fi: Mitä nopeammin... tämä kuljetin esimerkiksi tässä
+current_audio_time: 121.42
+
+[2026-07-06 10:26:48.059] ASR_COMMIT
+new_fi: liikkuu,
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun mielestä semmonen spesiaali sana, joka tarkoittaa nimenomaan sitä komponenttia, jossa se kuvan muodostuminen siis tapahtuu. Ja nyt kun me puhutaan kodennäkökameroista, niin meillä on oikeastaan kaksi pääkennotyyppiä, ja ne kennotyypit ovat matriisikenno ja sitten viivakenttä. Ja jos katsotaan, mitä eroa näillä matriisikennolla ja viivakennolla ja toisaalta sitten taas matriisi kameralla. ja viivakameralla on esimerkiksi nyt vaikka osana siellä linjastoa tapahtuvassa kuvauksessa. matriisikennolla me saadaan tällainen kaksulotteinen kuva, eli siellä kuvalla on joku leveys ja joku korkeus. Otetaan yhden kertaan kokonaisesta alueesta kuva. Mitä nopeammin... tämä kuljetin esimerkiksi tässä liikkuu,
+pending_fi: Mitä nopeammin... tämä kuljetin esimerkiksi tässä liikkuu,
+current_audio_time: 121.95
+
+[2026-07-06 10:26:48.585] ASR_COMMIT
+new_fi: mitä nopeammin
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun mielestä semmonen spesiaali sana, joka tarkoittaa nimenomaan sitä komponenttia, jossa se kuvan muodostuminen siis tapahtuu. Ja nyt kun me puhutaan kodennäkökameroista, niin meillä on oikeastaan kaksi pääkennotyyppiä, ja ne kennotyypit ovat matriisikenno ja sitten viivakenttä. Ja jos katsotaan, mitä eroa näillä matriisikennolla ja viivakennolla ja toisaalta sitten taas matriisi kameralla. ja viivakameralla on esimerkiksi nyt vaikka osana siellä linjastoa tapahtuvassa kuvauksessa. matriisikennolla me saadaan tällainen kaksulotteinen kuva, eli siellä kuvalla on joku leveys ja joku korkeus. Otetaan yhden kertaan kokonaisesta alueesta kuva. Mitä nopeammin... tämä kuljetin esimerkiksi tässä liikkuu, mitä nopeammin
+pending_fi: Mitä nopeammin... tämä kuljetin esimerkiksi tässä liikkuu, mitä nopeammin
+current_audio_time: 122.46
+
+[2026-07-06 10:26:49.239] ASR_COMMIT
+new_fi: nuo
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun mielestä semmonen spesiaali sana, joka tarkoittaa nimenomaan sitä komponenttia, jossa se kuvan muodostuminen siis tapahtuu. Ja nyt kun me puhutaan kodennäkökameroista, niin meillä on oikeastaan kaksi pääkennotyyppiä, ja ne kennotyypit ovat matriisikenno ja sitten viivakenttä. Ja jos katsotaan, mitä eroa näillä matriisikennolla ja viivakennolla ja toisaalta sitten taas matriisi kameralla. ja viivakameralla on esimerkiksi nyt vaikka osana siellä linjastoa tapahtuvassa kuvauksessa. matriisikennolla me saadaan tällainen kaksulotteinen kuva, eli siellä kuvalla on joku leveys ja joku korkeus. Otetaan yhden kertaan kokonaisesta alueesta kuva. Mitä nopeammin... tämä kuljetin esimerkiksi tässä liikkuu, mitä nopeammin nuo
+pending_fi: Mitä nopeammin... tämä kuljetin esimerkiksi tässä liikkuu, mitä nopeammin nuo
+current_audio_time: 122.97
+
+[2026-07-06 10:26:49.252] QWEN_SUBMIT
+request_id: 19
+trigger: asr_commit
+segment_reason: qwen_context_block
+segment_wait_audio: 3.88
+segment_fi: Mitä nopeammin... tämä kuljetin esimerkiksi tässä liikkuu, mitä nopeammin nuo
+lookahead_fi: (none)
+current_audio_time: 122.97
+
+[2026-07-06 10:26:49.867] ASR_COMMIT
+new_fi: kappaleet siinä
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun mielestä semmonen spesiaali sana, joka tarkoittaa nimenomaan sitä komponenttia, jossa se kuvan muodostuminen siis tapahtuu. Ja nyt kun me puhutaan kodennäkökameroista, niin meillä on oikeastaan kaksi pääkennotyyppiä, ja ne kennotyypit ovat matriisikenno ja sitten viivakenttä. Ja jos katsotaan, mitä eroa näillä matriisikennolla ja viivakennolla ja toisaalta sitten taas matriisi kameralla. ja viivakameralla on esimerkiksi nyt vaikka osana siellä linjastoa tapahtuvassa kuvauksessa. matriisikennolla me saadaan tällainen kaksulotteinen kuva, eli siellä kuvalla on joku leveys ja joku korkeus. Otetaan yhden kertaan kokonaisesta alueesta kuva. Mitä nopeammin... tämä kuljetin esimerkiksi tässä liikkuu, mitä nopeammin nuo kappaleet siinä
+pending_fi: Mitä nopeammin... tämä kuljetin esimerkiksi tässä liikkuu, mitä nopeammin nuo kappaleet siinä
+current_audio_time: 123.63
+
+[2026-07-06 10:26:50.768] ASR_COMMIT
+new_fi: kuljettimen
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun mielestä semmonen spesiaali sana, joka tarkoittaa nimenomaan sitä komponenttia, jossa se kuvan muodostuminen siis tapahtuu. Ja nyt kun me puhutaan kodennäkökameroista, niin meillä on oikeastaan kaksi pääkennotyyppiä, ja ne kennotyypit ovat matriisikenno ja sitten viivakenttä. Ja jos katsotaan, mitä eroa näillä matriisikennolla ja viivakennolla ja toisaalta sitten taas matriisi kameralla. ja viivakameralla on esimerkiksi nyt vaikka osana siellä linjastoa tapahtuvassa kuvauksessa. matriisikennolla me saadaan tällainen kaksulotteinen kuva, eli siellä kuvalla on joku leveys ja joku korkeus. Otetaan yhden kertaan kokonaisesta alueesta kuva. Mitä nopeammin... tämä kuljetin esimerkiksi tässä liikkuu, mitä nopeammin nuo kappaleet siinä kuljettimen
+pending_fi: Mitä nopeammin... tämä kuljetin esimerkiksi tässä liikkuu, mitä nopeammin nuo kappaleet siinä kuljettimen
+current_audio_time: 124.25
+
+[2026-07-06 10:26:51.025] TRANSLATION_REJECTED
+request_id: 19
+segment_reason: qwen_context_block
+segment_fi: Mitä nopeammin... tämä kuljetin esimerkiksi tässä liikkuu, mitä nopeammin nuo
+consume_fi: Mitä nopeammin... tämä kuljetin esimerkiksi tässä liikkuu, mitä nopeammin nuo
+translation_en: The faster this conveyor moves, for example,
+mode: open_partial
+consume_end: 10
+consume_safe: False
+
+[2026-07-06 10:26:51.032] QWEN_SUBMIT
+request_id: 20
+trigger: after_qwen_reject
+segment_reason: qwen_context_block
+segment_wait_audio: 5.16
+segment_fi: Mitä nopeammin... tämä kuljetin esimerkiksi tässä liikkuu, mitä nopeammin nuo kappaleet siinä kuljettimen
+lookahead_fi: (none)
+current_audio_time: 124.25
+
+[2026-07-06 10:26:51.352] ASR_COMMIT
+new_fi: liikkuu,
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun mielestä semmonen spesiaali sana, joka tarkoittaa nimenomaan sitä komponenttia, jossa se kuvan muodostuminen siis tapahtuu. Ja nyt kun me puhutaan kodennäkökameroista, niin meillä on oikeastaan kaksi pääkennotyyppiä, ja ne kennotyypit ovat matriisikenno ja sitten viivakenttä. Ja jos katsotaan, mitä eroa näillä matriisikennolla ja viivakennolla ja toisaalta sitten taas matriisi kameralla. ja viivakameralla on esimerkiksi nyt vaikka osana siellä linjastoa tapahtuvassa kuvauksessa. matriisikennolla me saadaan tällainen kaksulotteinen kuva, eli siellä kuvalla on joku leveys ja joku korkeus. Otetaan yhden kertaan kokonaisesta alueesta kuva. Mitä nopeammin... tämä kuljetin esimerkiksi tässä liikkuu, mitä nopeammin nuo kappaleet siinä kuljettimen liikkuu,
+pending_fi: Mitä nopeammin... tämä kuljetin esimerkiksi tässä liikkuu, mitä nopeammin nuo kappaleet siinä kuljettimen liikkuu,
+current_audio_time: 125.19
+
+[2026-07-06 10:26:51.895] ASR_COMMIT
+new_fi: niin
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun mielestä semmonen spesiaali sana, joka tarkoittaa nimenomaan sitä komponenttia, jossa se kuvan muodostuminen siis tapahtuu. Ja nyt kun me puhutaan kodennäkökameroista, niin meillä on oikeastaan kaksi pääkennotyyppiä, ja ne kennotyypit ovat matriisikenno ja sitten viivakenttä. Ja jos katsotaan, mitä eroa näillä matriisikennolla ja viivakennolla ja toisaalta sitten taas matriisi kameralla. ja viivakameralla on esimerkiksi nyt vaikka osana siellä linjastoa tapahtuvassa kuvauksessa. matriisikennolla me saadaan tällainen kaksulotteinen kuva, eli siellä kuvalla on joku leveys ja joku korkeus. Otetaan yhden kertaan kokonaisesta alueesta kuva. Mitä nopeammin... tämä kuljetin esimerkiksi tässä liikkuu, mitä nopeammin nuo kappaleet siinä kuljettimen liikkuu, niin
+pending_fi: Mitä nopeammin... tämä kuljetin esimerkiksi tässä liikkuu, mitä nopeammin nuo kappaleet siinä kuljettimen liikkuu, niin
+current_audio_time: 125.74
+
+[2026-07-06 10:26:53.244] ASR_COMMIT
+new_fi: sitä varmemmin siihen
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun mielestä semmonen spesiaali sana, joka tarkoittaa nimenomaan sitä komponenttia, jossa se kuvan muodostuminen siis tapahtuu. Ja nyt kun me puhutaan kodennäkökameroista, niin meillä on oikeastaan kaksi pääkennotyyppiä, ja ne kennotyypit ovat matriisikenno ja sitten viivakenttä. Ja jos katsotaan, mitä eroa näillä matriisikennolla ja viivakennolla ja toisaalta sitten taas matriisi kameralla. ja viivakameralla on esimerkiksi nyt vaikka osana siellä linjastoa tapahtuvassa kuvauksessa. matriisikennolla me saadaan tällainen kaksulotteinen kuva, eli siellä kuvalla on joku leveys ja joku korkeus. Otetaan yhden kertaan kokonaisesta alueesta kuva. Mitä nopeammin... tämä kuljetin esimerkiksi tässä liikkuu, mitä nopeammin nuo kappaleet siinä kuljettimen liikkuu, niin sitä varmemmin siihen
+pending_fi: Mitä nopeammin... tämä kuljetin esimerkiksi tässä liikkuu, mitä nopeammin nuo kappaleet siinä kuljettimen liikkuu, niin sitä varmemmin siihen
+current_audio_time: 127.11
+
+[2026-07-06 10:26:53.509] TRANSLATION_ACCEPTED
+request_id: 20
+segment_reason: qwen_context_block
+mode: open_partial
+fi: Mitä nopeammin... tämä kuljetin esimerkiksi tässä liikkuu, mitä nopeammin nuo kappaleet siinä kuljettimen
+en: The faster this conveyor moves, for example, the faster those objects on the conveyor
+subtitle_line: The faster this conveyor moves, for example, the faster those objects on the conveyor
+qwen_wall_time: 2.07
+segment_wait_audio: 5.16
+approx_total_delay: 8.13
+
+[2026-07-06 10:26:53.710] ASR_COMMIT
+new_fi: kuvaan
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun mielestä semmonen spesiaali sana, joka tarkoittaa nimenomaan sitä komponenttia, jossa se kuvan muodostuminen siis tapahtuu. Ja nyt kun me puhutaan kodennäkökameroista, niin meillä on oikeastaan kaksi pääkennotyyppiä, ja ne kennotyypit ovat matriisikenno ja sitten viivakenttä. Ja jos katsotaan, mitä eroa näillä matriisikennolla ja viivakennolla ja toisaalta sitten taas matriisi kameralla. ja viivakameralla on esimerkiksi nyt vaikka osana siellä linjastoa tapahtuvassa kuvauksessa. matriisikennolla me saadaan tällainen kaksulotteinen kuva, eli siellä kuvalla on joku leveys ja joku korkeus. Otetaan yhden kertaan kokonaisesta alueesta kuva. Mitä nopeammin... tämä kuljetin esimerkiksi tässä liikkuu, mitä nopeammin nuo kappaleet siinä kuljettimen liikkuu, niin sitä varmemmin siihen kuvaan
+pending_fi: liikkuu, niin sitä varmemmin siihen kuvaan
+current_audio_time: 127.64
+
+[2026-07-06 10:26:55.201] ASR_COMMIT
+new_fi: tulee
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun mielestä semmonen spesiaali sana, joka tarkoittaa nimenomaan sitä komponenttia, jossa se kuvan muodostuminen siis tapahtuu. Ja nyt kun me puhutaan kodennäkökameroista, niin meillä on oikeastaan kaksi pääkennotyyppiä, ja ne kennotyypit ovat matriisikenno ja sitten viivakenttä. Ja jos katsotaan, mitä eroa näillä matriisikennolla ja viivakennolla ja toisaalta sitten taas matriisi kameralla. ja viivakameralla on esimerkiksi nyt vaikka osana siellä linjastoa tapahtuvassa kuvauksessa. matriisikennolla me saadaan tällainen kaksulotteinen kuva, eli siellä kuvalla on joku leveys ja joku korkeus. Otetaan yhden kertaan kokonaisesta alueesta kuva. Mitä nopeammin... tämä kuljetin esimerkiksi tässä liikkuu, mitä nopeammin nuo kappaleet siinä kuljettimen liikkuu, niin sitä varmemmin siihen kuvaan tulee
+pending_fi: liikkuu, niin sitä varmemmin siihen kuvaan tulee
+current_audio_time: 129.05
+
+[2026-07-06 10:26:55.715] ASR_COMMIT
+new_fi: epätarkkuutta, koska
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun mielestä semmonen spesiaali sana, joka tarkoittaa nimenomaan sitä komponenttia, jossa se kuvan muodostuminen siis tapahtuu. Ja nyt kun me puhutaan kodennäkökameroista, niin meillä on oikeastaan kaksi pääkennotyyppiä, ja ne kennotyypit ovat matriisikenno ja sitten viivakenttä. Ja jos katsotaan, mitä eroa näillä matriisikennolla ja viivakennolla ja toisaalta sitten taas matriisi kameralla. ja viivakameralla on esimerkiksi nyt vaikka osana siellä linjastoa tapahtuvassa kuvauksessa. matriisikennolla me saadaan tällainen kaksulotteinen kuva, eli siellä kuvalla on joku leveys ja joku korkeus. Otetaan yhden kertaan kokonaisesta alueesta kuva. Mitä nopeammin... tämä kuljetin esimerkiksi tässä liikkuu, mitä nopeammin nuo kappaleet siinä kuljettimen liikkuu, niin sitä varmemmin siihen kuvaan tulee epätarkkuutta, koska
+pending_fi: liikkuu, niin sitä varmemmin siihen kuvaan tulee epätarkkuutta, koska
+current_audio_time: 129.56
+
+[2026-07-06 10:26:56.716] ASR_COMMIT
+new_fi: sen
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun mielestä semmonen spesiaali sana, joka tarkoittaa nimenomaan sitä komponenttia, jossa se kuvan muodostuminen siis tapahtuu. Ja nyt kun me puhutaan kodennäkökameroista, niin meillä on oikeastaan kaksi pääkennotyyppiä, ja ne kennotyypit ovat matriisikenno ja sitten viivakenttä. Ja jos katsotaan, mitä eroa näillä matriisikennolla ja viivakennolla ja toisaalta sitten taas matriisi kameralla. ja viivakameralla on esimerkiksi nyt vaikka osana siellä linjastoa tapahtuvassa kuvauksessa. matriisikennolla me saadaan tällainen kaksulotteinen kuva, eli siellä kuvalla on joku leveys ja joku korkeus. Otetaan yhden kertaan kokonaisesta alueesta kuva. Mitä nopeammin... tämä kuljetin esimerkiksi tässä liikkuu, mitä nopeammin nuo kappaleet siinä kuljettimen liikkuu, niin sitä varmemmin siihen kuvaan tulee epätarkkuutta, koska sen
+pending_fi: liikkuu, niin sitä varmemmin siihen kuvaan tulee epätarkkuutta, koska sen
+current_audio_time: 130.58
+
+[2026-07-06 10:26:56.730] QWEN_SUBMIT
+request_id: 21
+trigger: asr_commit
+segment_reason: qwen_context_block
+segment_wait_audio: 3.47
+segment_fi: liikkuu, niin sitä varmemmin siihen kuvaan tulee epätarkkuutta, koska sen
+lookahead_fi: (none)
+current_audio_time: 130.58
+
+[2026-07-06 10:26:57.238] ASR_COMMIT
+new_fi: kuvanoton
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun mielestä semmonen spesiaali sana, joka tarkoittaa nimenomaan sitä komponenttia, jossa se kuvan muodostuminen siis tapahtuu. Ja nyt kun me puhutaan kodennäkökameroista, niin meillä on oikeastaan kaksi pääkennotyyppiä, ja ne kennotyypit ovat matriisikenno ja sitten viivakenttä. Ja jos katsotaan, mitä eroa näillä matriisikennolla ja viivakennolla ja toisaalta sitten taas matriisi kameralla. ja viivakameralla on esimerkiksi nyt vaikka osana siellä linjastoa tapahtuvassa kuvauksessa. matriisikennolla me saadaan tällainen kaksulotteinen kuva, eli siellä kuvalla on joku leveys ja joku korkeus. Otetaan yhden kertaan kokonaisesta alueesta kuva. Mitä nopeammin... tämä kuljetin esimerkiksi tässä liikkuu, mitä nopeammin nuo kappaleet siinä kuljettimen liikkuu, niin sitä varmemmin siihen kuvaan tulee epätarkkuutta, koska sen kuvanoton
+pending_fi: liikkuu, niin sitä varmemmin siihen kuvaan tulee epätarkkuutta, koska sen kuvanoton
+current_audio_time: 131.09
+
+[2026-07-06 10:26:58.168] ASR_COMMIT
+new_fi: aikana
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun mielestä semmonen spesiaali sana, joka tarkoittaa nimenomaan sitä komponenttia, jossa se kuvan muodostuminen siis tapahtuu. Ja nyt kun me puhutaan kodennäkökameroista, niin meillä on oikeastaan kaksi pääkennotyyppiä, ja ne kennotyypit ovat matriisikenno ja sitten viivakenttä. Ja jos katsotaan, mitä eroa näillä matriisikennolla ja viivakennolla ja toisaalta sitten taas matriisi kameralla. ja viivakameralla on esimerkiksi nyt vaikka osana siellä linjastoa tapahtuvassa kuvauksessa. matriisikennolla me saadaan tällainen kaksulotteinen kuva, eli siellä kuvalla on joku leveys ja joku korkeus. Otetaan yhden kertaan kokonaisesta alueesta kuva. Mitä nopeammin... tämä kuljetin esimerkiksi tässä liikkuu, mitä nopeammin nuo kappaleet siinä kuljettimen liikkuu, niin sitä varmemmin siihen kuvaan tulee epätarkkuutta, koska sen kuvanoton aikana
+pending_fi: liikkuu, niin sitä varmemmin siihen kuvaan tulee epätarkkuutta, koska sen kuvanoton aikana
+current_audio_time: 131.58
+
+[2026-07-06 10:26:58.730] ASR_COMMIT
+new_fi: ne kappaleet
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun mielestä semmonen spesiaali sana, joka tarkoittaa nimenomaan sitä komponenttia, jossa se kuvan muodostuminen siis tapahtuu. Ja nyt kun me puhutaan kodennäkökameroista, niin meillä on oikeastaan kaksi pääkennotyyppiä, ja ne kennotyypit ovat matriisikenno ja sitten viivakenttä. Ja jos katsotaan, mitä eroa näillä matriisikennolla ja viivakennolla ja toisaalta sitten taas matriisi kameralla. ja viivakameralla on esimerkiksi nyt vaikka osana siellä linjastoa tapahtuvassa kuvauksessa. matriisikennolla me saadaan tällainen kaksulotteinen kuva, eli siellä kuvalla on joku leveys ja joku korkeus. Otetaan yhden kertaan kokonaisesta alueesta kuva. Mitä nopeammin... tämä kuljetin esimerkiksi tässä liikkuu, mitä nopeammin nuo kappaleet siinä kuljettimen liikkuu, niin sitä varmemmin siihen kuvaan tulee epätarkkuutta, koska sen kuvanoton aikana ne kappaleet
+pending_fi: liikkuu, niin sitä varmemmin siihen kuvaan tulee epätarkkuutta, koska sen kuvanoton aikana ne kappaleet
+current_audio_time: 132.52
+
+[2026-07-06 10:26:58.987] TRANSLATION_REJECTED
+request_id: 21
+segment_reason: qwen_context_block
+segment_fi: liikkuu, niin sitä varmemmin siihen kuvaan tulee epätarkkuutta, koska sen
+consume_fi: liikkuu, niin sitä varmemmin siihen kuvaan tulee epätarkkuutta, koska sen
+translation_en: move, the more likely the image will become blurry, because
+mode: open_partial
+consume_end: 10
+consume_safe: False
+
+[2026-07-06 10:26:58.994] QWEN_SUBMIT
+request_id: 22
+trigger: after_qwen_reject
+segment_reason: qwen_context_block
+segment_wait_audio: 5.41
+segment_fi: liikkuu, niin sitä varmemmin siihen kuvaan tulee epätarkkuutta, koska sen kuvanoton aikana ne kappaleet
+lookahead_fi: (none)
+current_audio_time: 132.52
+
+[2026-07-06 10:27:00.499] ASR_COMMIT
+new_fi: liikkuu siinä
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun mielestä semmonen spesiaali sana, joka tarkoittaa nimenomaan sitä komponenttia, jossa se kuvan muodostuminen siis tapahtuu. Ja nyt kun me puhutaan kodennäkökameroista, niin meillä on oikeastaan kaksi pääkennotyyppiä, ja ne kennotyypit ovat matriisikenno ja sitten viivakenttä. Ja jos katsotaan, mitä eroa näillä matriisikennolla ja viivakennolla ja toisaalta sitten taas matriisi kameralla. ja viivakameralla on esimerkiksi nyt vaikka osana siellä linjastoa tapahtuvassa kuvauksessa. matriisikennolla me saadaan tällainen kaksulotteinen kuva, eli siellä kuvalla on joku leveys ja joku korkeus. Otetaan yhden kertaan kokonaisesta alueesta kuva. Mitä nopeammin... tämä kuljetin esimerkiksi tässä liikkuu, mitä nopeammin nuo kappaleet siinä kuljettimen liikkuu, niin sitä varmemmin siihen kuvaan tulee epätarkkuutta, koska sen kuvanoton aikana ne kappaleet liikkuu siinä
+pending_fi: liikkuu, niin sitä varmemmin siihen kuvaan tulee epätarkkuutta, koska sen kuvanoton aikana ne kappaleet liikkuu siinä
+current_audio_time: 134.08
+
+[2026-07-06 10:27:01.385] TRANSLATION_ACCEPTED
+request_id: 22
+segment_reason: qwen_context_block
+mode: open_partial
+fi: liikkuu, niin sitä varmemmin siihen kuvaan tulee epätarkkuutta, koska sen kuvanoton aikana ne kappaleet
+en: move, the more likely the image will suffer from blur, because during the exposure those objects
+subtitle_line: The faster this conveyor moves, for example, the faster those objects on the conveyor move, the more likely the image will suffer from blur, because during the exposure those objects
+qwen_wall_time: 2.06
+segment_wait_audio: 5.41
+approx_total_delay: 8.37
+
+[2026-07-06 10:27:01.630] ASR_COMMIT
+new_fi: kuljettimella ja sen
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun mielestä semmonen spesiaali sana, joka tarkoittaa nimenomaan sitä komponenttia, jossa se kuvan muodostuminen siis tapahtuu. Ja nyt kun me puhutaan kodennäkökameroista, niin meillä on oikeastaan kaksi pääkennotyyppiä, ja ne kennotyypit ovat matriisikenno ja sitten viivakenttä. Ja jos katsotaan, mitä eroa näillä matriisikennolla ja viivakennolla ja toisaalta sitten taas matriisi kameralla. ja viivakameralla on esimerkiksi nyt vaikka osana siellä linjastoa tapahtuvassa kuvauksessa. matriisikennolla me saadaan tällainen kaksulotteinen kuva, eli siellä kuvalla on joku leveys ja joku korkeus. Otetaan yhden kertaan kokonaisesta alueesta kuva. Mitä nopeammin... tämä kuljetin esimerkiksi tässä liikkuu, mitä nopeammin nuo kappaleet siinä kuljettimen liikkuu, niin sitä varmemmin siihen kuvaan tulee epätarkkuutta, koska sen kuvanoton aikana ne kappaleet liikkuu siinä kuljettimella ja sen
+pending_fi: liikkuu siinä kuljettimella ja sen
+current_audio_time: 135.48
+
+[2026-07-06 10:27:02.606] ASR_COMMIT
+new_fi: takia
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun mielestä semmonen spesiaali sana, joka tarkoittaa nimenomaan sitä komponenttia, jossa se kuvan muodostuminen siis tapahtuu. Ja nyt kun me puhutaan kodennäkökameroista, niin meillä on oikeastaan kaksi pääkennotyyppiä, ja ne kennotyypit ovat matriisikenno ja sitten viivakenttä. Ja jos katsotaan, mitä eroa näillä matriisikennolla ja viivakennolla ja toisaalta sitten taas matriisi kameralla. ja viivakameralla on esimerkiksi nyt vaikka osana siellä linjastoa tapahtuvassa kuvauksessa. matriisikennolla me saadaan tällainen kaksulotteinen kuva, eli siellä kuvalla on joku leveys ja joku korkeus. Otetaan yhden kertaan kokonaisesta alueesta kuva. Mitä nopeammin... tämä kuljetin esimerkiksi tässä liikkuu, mitä nopeammin nuo kappaleet siinä kuljettimen liikkuu, niin sitä varmemmin siihen kuvaan tulee epätarkkuutta, koska sen kuvanoton aikana ne kappaleet liikkuu siinä kuljettimella ja sen takia
+pending_fi: liikkuu siinä kuljettimella ja sen takia
+current_audio_time: 136.44
+
+[2026-07-06 10:27:03.571] ASR_COMMIT
+new_fi: sitten
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun mielestä semmonen spesiaali sana, joka tarkoittaa nimenomaan sitä komponenttia, jossa se kuvan muodostuminen siis tapahtuu. Ja nyt kun me puhutaan kodennäkökameroista, niin meillä on oikeastaan kaksi pääkennotyyppiä, ja ne kennotyypit ovat matriisikenno ja sitten viivakenttä. Ja jos katsotaan, mitä eroa näillä matriisikennolla ja viivakennolla ja toisaalta sitten taas matriisi kameralla. ja viivakameralla on esimerkiksi nyt vaikka osana siellä linjastoa tapahtuvassa kuvauksessa. matriisikennolla me saadaan tällainen kaksulotteinen kuva, eli siellä kuvalla on joku leveys ja joku korkeus. Otetaan yhden kertaan kokonaisesta alueesta kuva. Mitä nopeammin... tämä kuljetin esimerkiksi tässä liikkuu, mitä nopeammin nuo kappaleet siinä kuljettimen liikkuu, niin sitä varmemmin siihen kuvaan tulee epätarkkuutta, koska sen kuvanoton aikana ne kappaleet liikkuu siinä kuljettimella ja sen takia sitten
+pending_fi: liikkuu siinä kuljettimella ja sen takia sitten
+current_audio_time: 137.42
+
+[2026-07-06 10:27:04.045] ASR_COMMIT
+new_fi: eri
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun mielestä semmonen spesiaali sana, joka tarkoittaa nimenomaan sitä komponenttia, jossa se kuvan muodostuminen siis tapahtuu. Ja nyt kun me puhutaan kodennäkökameroista, niin meillä on oikeastaan kaksi pääkennotyyppiä, ja ne kennotyypit ovat matriisikenno ja sitten viivakenttä. Ja jos katsotaan, mitä eroa näillä matriisikennolla ja viivakennolla ja toisaalta sitten taas matriisi kameralla. ja viivakameralla on esimerkiksi nyt vaikka osana siellä linjastoa tapahtuvassa kuvauksessa. matriisikennolla me saadaan tällainen kaksulotteinen kuva, eli siellä kuvalla on joku leveys ja joku korkeus. Otetaan yhden kertaan kokonaisesta alueesta kuva. Mitä nopeammin... tämä kuljetin esimerkiksi tässä liikkuu, mitä nopeammin nuo kappaleet siinä kuljettimen liikkuu, niin sitä varmemmin siihen kuvaan tulee epätarkkuutta, koska sen kuvanoton aikana ne kappaleet liikkuu siinä kuljettimella ja sen takia sitten eri
+pending_fi: liikkuu siinä kuljettimella ja sen takia sitten eri
+current_audio_time: 137.91
+
+[2026-07-06 10:27:04.519] ASR_COMMIT
+new_fi: hetkillä
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun mielestä semmonen spesiaali sana, joka tarkoittaa nimenomaan sitä komponenttia, jossa se kuvan muodostuminen siis tapahtuu. Ja nyt kun me puhutaan kodennäkökameroista, niin meillä on oikeastaan kaksi pääkennotyyppiä, ja ne kennotyypit ovat matriisikenno ja sitten viivakenttä. Ja jos katsotaan, mitä eroa näillä matriisikennolla ja viivakennolla ja toisaalta sitten taas matriisi kameralla. ja viivakameralla on esimerkiksi nyt vaikka osana siellä linjastoa tapahtuvassa kuvauksessa. matriisikennolla me saadaan tällainen kaksulotteinen kuva, eli siellä kuvalla on joku leveys ja joku korkeus. Otetaan yhden kertaan kokonaisesta alueesta kuva. Mitä nopeammin... tämä kuljetin esimerkiksi tässä liikkuu, mitä nopeammin nuo kappaleet siinä kuljettimen liikkuu, niin sitä varmemmin siihen kuvaan tulee epätarkkuutta, koska sen kuvanoton aikana ne kappaleet liikkuu siinä kuljettimella ja sen takia sitten eri hetkillä
+pending_fi: liikkuu siinä kuljettimella ja sen takia sitten eri hetkillä
+current_audio_time: 138.38
+
+[2026-07-06 10:27:05.547] ASR_COMMIT
+new_fi: kerättyt
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun mielestä semmonen spesiaali sana, joka tarkoittaa nimenomaan sitä komponenttia, jossa se kuvan muodostuminen siis tapahtuu. Ja nyt kun me puhutaan kodennäkökameroista, niin meillä on oikeastaan kaksi pääkennotyyppiä, ja ne kennotyypit ovat matriisikenno ja sitten viivakenttä. Ja jos katsotaan, mitä eroa näillä matriisikennolla ja viivakennolla ja toisaalta sitten taas matriisi kameralla. ja viivakameralla on esimerkiksi nyt vaikka osana siellä linjastoa tapahtuvassa kuvauksessa. matriisikennolla me saadaan tällainen kaksulotteinen kuva, eli siellä kuvalla on joku leveys ja joku korkeus. Otetaan yhden kertaan kokonaisesta alueesta kuva. Mitä nopeammin... tämä kuljetin esimerkiksi tässä liikkuu, mitä nopeammin nuo kappaleet siinä kuljettimen liikkuu, niin sitä varmemmin siihen kuvaan tulee epätarkkuutta, koska sen kuvanoton aikana ne kappaleet liikkuu siinä kuljettimella ja sen takia sitten eri hetkillä kerättyt
+pending_fi: liikkuu siinä kuljettimella ja sen takia sitten eri hetkillä kerättyt
+current_audio_time: 139.36
+
+[2026-07-06 10:27:05.567] QWEN_SUBMIT
+request_id: 23
+trigger: asr_commit
+segment_reason: qwen_context_block
+segment_wait_audio: 4.50
+segment_fi: liikkuu siinä kuljettimella ja sen takia sitten eri hetkillä kerättyt
+lookahead_fi: (none)
+current_audio_time: 139.36
+
+[2026-07-06 10:27:06.144] ASR_COMMIT
+new_fi: valonsäteet
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun mielestä semmonen spesiaali sana, joka tarkoittaa nimenomaan sitä komponenttia, jossa se kuvan muodostuminen siis tapahtuu. Ja nyt kun me puhutaan kodennäkökameroista, niin meillä on oikeastaan kaksi pääkennotyyppiä, ja ne kennotyypit ovat matriisikenno ja sitten viivakenttä. Ja jos katsotaan, mitä eroa näillä matriisikennolla ja viivakennolla ja toisaalta sitten taas matriisi kameralla. ja viivakameralla on esimerkiksi nyt vaikka osana siellä linjastoa tapahtuvassa kuvauksessa. matriisikennolla me saadaan tällainen kaksulotteinen kuva, eli siellä kuvalla on joku leveys ja joku korkeus. Otetaan yhden kertaan kokonaisesta alueesta kuva. Mitä nopeammin... tämä kuljetin esimerkiksi tässä liikkuu, mitä nopeammin nuo kappaleet siinä kuljettimen liikkuu, niin sitä varmemmin siihen kuvaan tulee epätarkkuutta, koska sen kuvanoton aikana ne kappaleet liikkuu siinä kuljettimella ja sen takia sitten eri hetkillä kerättyt valonsäteet
+pending_fi: liikkuu siinä kuljettimella ja sen takia sitten eri hetkillä kerättyt valonsäteet
+current_audio_time: 139.94
+
+[2026-07-06 10:27:07.402] TRANSLATION_ACCEPTED
+request_id: 23
+segment_reason: qwen_context_block
+mode: open_partial
+fi: liikkuu siinä kuljettimella ja sen takia sitten eri hetkillä kerättyt
+en: are moving on the conveyor, and therefore data collected at different moments
+subtitle_line: The faster this conveyor moves, for example, the faster those objects on the conveyor move, the more likely the image will suffer from blur, because during the exposure those objects are moving on the conveyor, and therefore data collected at different moments
+qwen_wall_time: 1.74
+segment_wait_audio: 4.50
+approx_total_delay: 7.14
+
+[2026-07-06 10:27:07.643] ASR_COMMIT
+new_fi: sieltä kohteesta
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun mielestä semmonen spesiaali sana, joka tarkoittaa nimenomaan sitä komponenttia, jossa se kuvan muodostuminen siis tapahtuu. Ja nyt kun me puhutaan kodennäkökameroista, niin meillä on oikeastaan kaksi pääkennotyyppiä, ja ne kennotyypit ovat matriisikenno ja sitten viivakenttä. Ja jos katsotaan, mitä eroa näillä matriisikennolla ja viivakennolla ja toisaalta sitten taas matriisi kameralla. ja viivakameralla on esimerkiksi nyt vaikka osana siellä linjastoa tapahtuvassa kuvauksessa. matriisikennolla me saadaan tällainen kaksulotteinen kuva, eli siellä kuvalla on joku leveys ja joku korkeus. Otetaan yhden kertaan kokonaisesta alueesta kuva. Mitä nopeammin... tämä kuljetin esimerkiksi tässä liikkuu, mitä nopeammin nuo kappaleet siinä kuljettimen liikkuu, niin sitä varmemmin siihen kuvaan tulee epätarkkuutta, koska sen kuvanoton aikana ne kappaleet liikkuu siinä kuljettimella ja sen takia sitten eri hetkillä kerättyt valonsäteet sieltä kohteesta
+pending_fi: valonsäteet sieltä kohteesta
+current_audio_time: 141.49
+
+[2026-07-06 10:27:09.201] ASR_COMMIT
+new_fi: heijastuu valonsäteet,
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun mielestä semmonen spesiaali sana, joka tarkoittaa nimenomaan sitä komponenttia, jossa se kuvan muodostuminen siis tapahtuu. Ja nyt kun me puhutaan kodennäkökameroista, niin meillä on oikeastaan kaksi pääkennotyyppiä, ja ne kennotyypit ovat matriisikenno ja sitten viivakenttä. Ja jos katsotaan, mitä eroa näillä matriisikennolla ja viivakennolla ja toisaalta sitten taas matriisi kameralla. ja viivakameralla on esimerkiksi nyt vaikka osana siellä linjastoa tapahtuvassa kuvauksessa. matriisikennolla me saadaan tällainen kaksulotteinen kuva, eli siellä kuvalla on joku leveys ja joku korkeus. Otetaan yhden kertaan kokonaisesta alueesta kuva. Mitä nopeammin... tämä kuljetin esimerkiksi tässä liikkuu, mitä nopeammin nuo kappaleet siinä kuljettimen liikkuu, niin sitä varmemmin siihen kuvaan tulee epätarkkuutta, koska sen kuvanoton aikana ne kappaleet liikkuu siinä kuljettimella ja sen takia sitten eri hetkillä kerättyt valonsäteet sieltä kohteesta heijastuu valonsäteet,
+pending_fi: valonsäteet sieltä kohteesta heijastuu valonsäteet,
+current_audio_time: 143.01
+
+[2026-07-06 10:27:09.736] ASR_COMMIT
+new_fi: jotka
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun mielestä semmonen spesiaali sana, joka tarkoittaa nimenomaan sitä komponenttia, jossa se kuvan muodostuminen siis tapahtuu. Ja nyt kun me puhutaan kodennäkökameroista, niin meillä on oikeastaan kaksi pääkennotyyppiä, ja ne kennotyypit ovat matriisikenno ja sitten viivakenttä. Ja jos katsotaan, mitä eroa näillä matriisikennolla ja viivakennolla ja toisaalta sitten taas matriisi kameralla. ja viivakameralla on esimerkiksi nyt vaikka osana siellä linjastoa tapahtuvassa kuvauksessa. matriisikennolla me saadaan tällainen kaksulotteinen kuva, eli siellä kuvalla on joku leveys ja joku korkeus. Otetaan yhden kertaan kokonaisesta alueesta kuva. Mitä nopeammin... tämä kuljetin esimerkiksi tässä liikkuu, mitä nopeammin nuo kappaleet siinä kuljettimen liikkuu, niin sitä varmemmin siihen kuvaan tulee epätarkkuutta, koska sen kuvanoton aikana ne kappaleet liikkuu siinä kuljettimella ja sen takia sitten eri hetkillä kerättyt valonsäteet sieltä kohteesta heijastuu valonsäteet, jotka
+pending_fi: valonsäteet sieltä kohteesta heijastuu valonsäteet, jotka
+current_audio_time: 143.54
+
+[2026-07-06 10:27:10.224] ASR_COMMIT
+new_fi: kerätään sinne
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun mielestä semmonen spesiaali sana, joka tarkoittaa nimenomaan sitä komponenttia, jossa se kuvan muodostuminen siis tapahtuu. Ja nyt kun me puhutaan kodennäkökameroista, niin meillä on oikeastaan kaksi pääkennotyyppiä, ja ne kennotyypit ovat matriisikenno ja sitten viivakenttä. Ja jos katsotaan, mitä eroa näillä matriisikennolla ja viivakennolla ja toisaalta sitten taas matriisi kameralla. ja viivakameralla on esimerkiksi nyt vaikka osana siellä linjastoa tapahtuvassa kuvauksessa. matriisikennolla me saadaan tällainen kaksulotteinen kuva, eli siellä kuvalla on joku leveys ja joku korkeus. Otetaan yhden kertaan kokonaisesta alueesta kuva. Mitä nopeammin... tämä kuljetin esimerkiksi tässä liikkuu, mitä nopeammin nuo kappaleet siinä kuljettimen liikkuu, niin sitä varmemmin siihen kuvaan tulee epätarkkuutta, koska sen kuvanoton aikana ne kappaleet liikkuu siinä kuljettimella ja sen takia sitten eri hetkillä kerättyt valonsäteet sieltä kohteesta heijastuu valonsäteet, jotka kerätään sinne
+pending_fi: valonsäteet sieltä kohteesta heijastuu valonsäteet, jotka kerätään sinne
+current_audio_time: 144.09
+
+[2026-07-06 10:27:11.216] ASR_COMMIT
+new_fi: kennolle
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun mielestä semmonen spesiaali sana, joka tarkoittaa nimenomaan sitä komponenttia, jossa se kuvan muodostuminen siis tapahtuu. Ja nyt kun me puhutaan kodennäkökameroista, niin meillä on oikeastaan kaksi pääkennotyyppiä, ja ne kennotyypit ovat matriisikenno ja sitten viivakenttä. Ja jos katsotaan, mitä eroa näillä matriisikennolla ja viivakennolla ja toisaalta sitten taas matriisi kameralla. ja viivakameralla on esimerkiksi nyt vaikka osana siellä linjastoa tapahtuvassa kuvauksessa. matriisikennolla me saadaan tällainen kaksulotteinen kuva, eli siellä kuvalla on joku leveys ja joku korkeus. Otetaan yhden kertaan kokonaisesta alueesta kuva. Mitä nopeammin... tämä kuljetin esimerkiksi tässä liikkuu, mitä nopeammin nuo kappaleet siinä kuljettimen liikkuu, niin sitä varmemmin siihen kuvaan tulee epätarkkuutta, koska sen kuvanoton aikana ne kappaleet liikkuu siinä kuljettimella ja sen takia sitten eri hetkillä kerättyt valonsäteet sieltä kohteesta heijastuu valonsäteet, jotka kerätään sinne kennolle
+pending_fi: valonsäteet sieltä kohteesta heijastuu valonsäteet, jotka kerätään sinne kennolle
+current_audio_time: 145.03
+
+[2026-07-06 10:27:12.253] ASR_COMMIT
+new_fi: ja heijastuu
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun mielestä semmonen spesiaali sana, joka tarkoittaa nimenomaan sitä komponenttia, jossa se kuvan muodostuminen siis tapahtuu. Ja nyt kun me puhutaan kodennäkökameroista, niin meillä on oikeastaan kaksi pääkennotyyppiä, ja ne kennotyypit ovat matriisikenno ja sitten viivakenttä. Ja jos katsotaan, mitä eroa näillä matriisikennolla ja viivakennolla ja toisaalta sitten taas matriisi kameralla. ja viivakameralla on esimerkiksi nyt vaikka osana siellä linjastoa tapahtuvassa kuvauksessa. matriisikennolla me saadaan tällainen kaksulotteinen kuva, eli siellä kuvalla on joku leveys ja joku korkeus. Otetaan yhden kertaan kokonaisesta alueesta kuva. Mitä nopeammin... tämä kuljetin esimerkiksi tässä liikkuu, mitä nopeammin nuo kappaleet siinä kuljettimen liikkuu, niin sitä varmemmin siihen kuvaan tulee epätarkkuutta, koska sen kuvanoton aikana ne kappaleet liikkuu siinä kuljettimella ja sen takia sitten eri hetkillä kerättyt valonsäteet sieltä kohteesta heijastuu valonsäteet, jotka kerätään sinne kennolle ja heijastuu
+pending_fi: valonsäteet sieltä kohteesta heijastuu valonsäteet, jotka kerätään sinne kennolle ja heijastuu
+current_audio_time: 146.08
+
+[2026-07-06 10:27:12.258] QWEN_SUBMIT
+request_id: 24
+trigger: asr_commit
+segment_reason: qwen_context_block
+segment_wait_audio: 4.84
+segment_fi: valonsäteet sieltä kohteesta heijastuu valonsäteet, jotka kerätään sinne kennolle ja heijastuu
+lookahead_fi: (none)
+current_audio_time: 146.08
+
+[2026-07-06 10:27:13.986] TRANSLATION_ACCEPTED
+request_id: 24
+segment_reason: qwen_context_block
+mode: complete_chunk
+fi: valonsäteet sieltä kohteesta heijastuu valonsäteet, jotka kerätään sinne kennolle ja heijastuu
+en: reflected from the object onto the sensor
+subtitle_line: The faster this conveyor moves, for example, the faster those objects on the conveyor move, the more likely the image will suffer from blur, because during the exposure those objects are moving on the conveyor, and therefore data collected at different moments reflected from the object onto the sensor
+qwen_wall_time: 1.56
+segment_wait_audio: 4.84
+approx_total_delay: 7.30
+
+[2026-07-06 10:27:14.242] ASR_FINAL_FLUSH
+new_fi: eri kohdista.
+full_committed: Seuraavaksi kaveratekniikoissa lähdetään katsomaan sitä, miten kennon perusteella jaottelu tehdään. ja mitä eroa eroja, mitä yhtäläisyyksiä niillä kahdella eri pääkennotekniikalla on, kun me valitaan sitä kameraa. Kennohan on siis kamerassa se, mikä sen varsinaisen kuvan saa aikaiseksi tai tekee tai muodostaa. Ja tota noin, kennoista käytetään suomeksi sanoja kennu ja ilmaisin. ja toisaalta englannin kielestä on tullut sana detektori. Sitten myöskin sensor, kun englanniksi käytetään siitä kenmosta myöskin sanaa sensor, niin aika usein sekin vääntyy vielä suomen kielessä sanaksi sensori, mutta yritän aina itse puhua siitä kennosta, koska se on mun mielestä semmonen spesiaali sana, joka tarkoittaa nimenomaan sitä komponenttia, jossa se kuvan muodostuminen siis tapahtuu. Ja nyt kun me puhutaan kodennäkökameroista, niin meillä on oikeastaan kaksi pääkennotyyppiä, ja ne kennotyypit ovat matriisikenno ja sitten viivakenttä. Ja jos katsotaan, mitä eroa näillä matriisikennolla ja viivakennolla ja toisaalta sitten taas matriisi kameralla. ja viivakameralla on esimerkiksi nyt vaikka osana siellä linjastoa tapahtuvassa kuvauksessa. matriisikennolla me saadaan tällainen kaksulotteinen kuva, eli siellä kuvalla on joku leveys ja joku korkeus. Otetaan yhden kertaan kokonaisesta alueesta kuva. Mitä nopeammin... tämä kuljetin esimerkiksi tässä liikkuu, mitä nopeammin nuo kappaleet siinä kuljettimen liikkuu, niin sitä varmemmin siihen kuvaan tulee epätarkkuutta, koska sen kuvanoton aikana ne kappaleet liikkuu siinä kuljettimella ja sen takia sitten eri hetkillä kerättyt valonsäteet sieltä kohteesta heijastuu valonsäteet, jotka kerätään sinne kennolle ja heijastuu eri kohdista.
+pending_fi: eri kohdista.
+current_audio_time: 148.31
+
+[2026-07-06 10:27:14.247] QWEN_SUBMIT
+request_id: 25
+trigger: final_silence_flush
+segment_reason: final_flush
+segment_wait_audio: 0.00
+segment_fi: eri kohdista.
+lookahead_fi: (none)
+current_audio_time: 148.31
+
+[2026-07-06 10:27:15.754] TRANSLATION_ACCEPTED
+request_id: 25
+segment_reason: final_flush
+mode: complete_chunk
+fi: eri kohdista.
+en: from different points.
+subtitle_line: from different points.
+qwen_wall_time: 1.29
+segment_wait_audio: 0.00
+approx_total_delay: 2.19
+

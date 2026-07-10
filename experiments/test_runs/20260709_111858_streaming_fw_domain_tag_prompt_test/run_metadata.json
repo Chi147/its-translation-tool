@@ -1,0 +1,41 @@
+{
+  "started_at": "2026-07-09T11:18:58",
+  "script": "/home/user/persistent/its-translation-tool/experiments/streaming_fw_domain_tag_prompt_test.py",
+  "run_name": "20260709_111858_streaming_fw_domain_tag_prompt_test",
+  "model_name": "large-v3",
+  "language": "fi",
+  "qwen_model": "qwen3.6:27b",
+  "step_sec": 0.25,
+  "window_sec": 5.0,
+  "safety_delay_sec": 0.9,
+  "asr_commit_delay_sec": 0.8,
+  "asr_unstable_tail_words": 1,
+  "qwen_min_context_words": 10,
+  "qwen_max_context_words": 32,
+  "qwen_max_wait_sec": 2.0,
+  "qwen_lookahead_words": 0,
+  "subtitle_max_chars": 84,
+  "auto_glossary_enabled": true,
+  "glossary_build_every_accepted": 6,
+  "glossary_min_confidence": 0.8,
+  "domain_glossaries_enabled": false,
+  "domain_glossary_dir": "/home/user/persistent/its-translation-tool/experiments/glossaries",
+  "domain_glossary_min_score": 4,
+  "domain_glossary_max_active": 3,
+  "domain_tag_prompt_enabled": true,
+  "default_domain_tag_ids": [
+    "machine_vision",
+    "manufacturing"
+  ],
+  "available_domain_tags": [
+    "ai_ml",
+    "cybersecurity",
+    "education",
+    "general",
+    "generative_ai",
+    "machine_vision",
+    "manufacturing",
+    "public_administration",
+    "robotics"
+  ]
+}

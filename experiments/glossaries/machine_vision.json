@@ -1,0 +1,181 @@
+{
+  "id": "machine_vision",
+  "name": "Machine vision",
+  "description": "Industrial machine vision, cameras, image sensors, area-scan cameras, line-scan cameras, image acquisition, optics, inspection, lighting, and sensor performance.",
+  "source_notes": [
+    "Starter field glossary for runtime routing; expand with verified terminology sources.",
+    "Relevant public references include machine vision glossaries, EMVA 1288 camera/sensor terminology, and IATE/TEPA for multilingual terminology."
+  ],
+  "keywords_fi": [
+    "konenäkö",
+    "konenäkökamera",
+    "kamera",
+    "kameratekniikka",
+    "teollisuuskamera",
+    "kenno",
+    "kennosta",
+    "kennoista",
+    "kennolla",
+    "kuvakenno",
+    "sensori",
+    "detektori",
+    "matriisikenno",
+    "viivakenno",
+    "matriisikamera",
+    "viivakamera",
+    "aluekamera",
+    "kuvanmuodostus",
+    "kuvanotto",
+    "kuvankaappaus",
+    "kuva",
+    "pikseli",
+    "resoluutio",
+    "valotus",
+    "valotusaika",
+    "suljinaika",
+    "liike-epäterävyys",
+    "epätarkkuus",
+    "objektiivi",
+    "linssi",
+    "valaistus",
+    "valonlähde",
+    "tarkennus"
+  ],
+  "keywords_en": [
+    "machine vision",
+    "industrial camera",
+    "image sensor",
+    "sensor",
+    "detector",
+    "area scan",
+    "line scan",
+    "area-scan camera",
+    "line-scan camera",
+    "image acquisition",
+    "exposure",
+    "exposure time",
+    "motion blur",
+    "lens",
+    "optics",
+    "illumination",
+    "resolution",
+    "pixel"
+  ],
+  "terms": [
+    {
+      "fi": "konenäkö",
+      "en": "machine vision",
+      "notes": "Industrial/computer vision context."
+    },
+    {
+      "fi": "konenäkökamera",
+      "en": "machine vision camera",
+      "notes": "Industrial machine vision camera; not home security camera."
+    },
+    {
+      "fi": "teollisuuskamera",
+      "en": "industrial camera"
+    },
+    {
+      "fi": "kamera",
+      "en": "camera"
+    },
+    {
+      "fi": "kenno",
+      "en": "image sensor / sensor",
+      "notes": "In camera technology, translate as sensor or image sensor; not cell."
+    },
+    {
+      "fi": "kuvakenno",
+      "en": "image sensor"
+    },
+    {
+      "fi": "sensori",
+      "en": "sensor"
+    },
+    {
+      "fi": "detektori",
+      "en": "detector"
+    },
+    {
+      "fi": "matriisikenno",
+      "en": "area sensor / matrix sensor",
+      "notes": "Two-dimensional sensor."
+    },
+    {
+      "fi": "viivakenno",
+      "en": "line sensor",
+      "notes": "One-dimensional line sensor."
+    },
+    {
+      "fi": "matriisikamera",
+      "en": "area-scan camera / matrix camera",
+      "notes": "Camera that captures a 2D image/frame at once."
+    },
+    {
+      "fi": "viivakamera",
+      "en": "line-scan camera / line camera",
+      "notes": "Camera that captures the image line by line while object or camera moves."
+    },
+    {
+      "fi": "kuvanmuodostus",
+      "en": "image formation"
+    },
+    {
+      "fi": "kuvanotto",
+      "en": "image capture"
+    },
+    {
+      "fi": "kuvankaappaus",
+      "en": "image acquisition / image capture"
+    },
+    {
+      "fi": "valotus",
+      "en": "exposure"
+    },
+    {
+      "fi": "valotusaika",
+      "en": "exposure time"
+    },
+    {
+      "fi": "suljinaika",
+      "en": "shutter time"
+    },
+    {
+      "fi": "liike-epäterävyys",
+      "en": "motion blur"
+    },
+    {
+      "fi": "epätarkkuus",
+      "en": "blur / inaccuracy",
+      "notes": "In imaging context often blur."
+    },
+    {
+      "fi": "objektiivi",
+      "en": "lens / objective lens"
+    },
+    {
+      "fi": "linssi",
+      "en": "lens"
+    },
+    {
+      "fi": "pikseli",
+      "en": "pixel"
+    },
+    {
+      "fi": "resoluutio",
+      "en": "resolution"
+    },
+    {
+      "fi": "kohina",
+      "en": "noise",
+      "notes": "Image/sensor noise."
+    },
+    {
+      "fi": "dynamiikka",
+      "en": "dynamic range",
+      "notes": "In sensor/camera performance context."
+    }
+  ]
+}
+

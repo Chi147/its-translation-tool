@@ -1,0 +1,133 @@
+{
+  "id": "ai_ml",
+  "name": "Artificial intelligence and machine learning",
+  "description": "Artificial intelligence, machine learning, deep learning, neural networks, model training, data, inference, classification, and computer vision AI.",
+  "source_notes": [
+    "Starter field glossary; expand with verified AI/ML terminology resources such as public ML glossaries."
+  ],
+  "keywords_fi": [
+    "tekoäly",
+    "koneoppiminen",
+    "syväoppiminen",
+    "neuroverkko",
+    "malli",
+    "opetus",
+    "koulutusdata",
+    "data",
+    "aineisto",
+    "luokittelu",
+    "regressio",
+    "ennuste",
+    "päättely",
+    "inferenssi",
+    "algoritmi",
+    "tietokonenäkö",
+    "konenäkö",
+    "kuvantunnistus",
+    "objektintunnistus",
+    "segmentointi",
+    "piirre"
+  ],
+  "keywords_en": [
+    "artificial intelligence",
+    "machine learning",
+    "deep learning",
+    "neural network",
+    "training",
+    "inference",
+    "classification",
+    "regression",
+    "computer vision"
+  ],
+  "terms": [
+    {
+      "fi": "tekoäly",
+      "en": "artificial intelligence / AI"
+    },
+    {
+      "fi": "koneoppiminen",
+      "en": "machine learning / ML"
+    },
+    {
+      "fi": "syväoppiminen",
+      "en": "deep learning"
+    },
+    {
+      "fi": "neuroverkko",
+      "en": "neural network"
+    },
+    {
+      "fi": "malli",
+      "en": "model",
+      "notes": "In AI/ML context."
+    },
+    {
+      "fi": "opetus",
+      "en": "training",
+      "notes": "In ML context, often model training."
+    },
+    {
+      "fi": "koulutusdata",
+      "en": "training data"
+    },
+    {
+      "fi": "opetusdata",
+      "en": "training data"
+    },
+    {
+      "fi": "validointidata",
+      "en": "validation data"
+    },
+    {
+      "fi": "testidata",
+      "en": "test data"
+    },
+    {
+      "fi": "luokittelu",
+      "en": "classification"
+    },
+    {
+      "fi": "regressio",
+      "en": "regression"
+    },
+    {
+      "fi": "ennuste",
+      "en": "prediction / forecast"
+    },
+    {
+      "fi": "päättely",
+      "en": "inference",
+      "notes": "In AI context, model inference."
+    },
+    {
+      "fi": "inferenssi",
+      "en": "inference"
+    },
+    {
+      "fi": "algoritmi",
+      "en": "algorithm"
+    },
+    {
+      "fi": "tietokonenäkö",
+      "en": "computer vision"
+    },
+    {
+      "fi": "kuvantunnistus",
+      "en": "image recognition"
+    },
+    {
+      "fi": "objektintunnistus",
+      "en": "object detection"
+    },
+    {
+      "fi": "segmentointi",
+      "en": "segmentation"
+    },
+    {
+      "fi": "piirre",
+      "en": "feature",
+      "notes": "In ML/computer vision context."
+    }
+  ]
+}
+
