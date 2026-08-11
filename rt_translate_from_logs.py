@@ -1,5 +1,7 @@
 import re
 import sys
+import os
+from pathlib import Path
 import torch
 import asyncio
 import json
@@ -54,7 +56,274 @@ args, _ = parser.parse_known_args()
 TRANSLATION_MODE = args.mode
 REQUESTED_PROVIDER = args.provider
 REQUESTED_MODEL = args.model
+
 ENABLE_UI = not args.no_ui
+
+# =========================
+# Per-test timing log
+# =========================
+
+SCRIPT_PATH = Path(__file__).resolve()
+TEST_RUNS_ROOT = SCRIPT_PATH.parent / "test_runs"
+RUN_STARTED_AT = datetime.now().strftime("%Y%m%d_%H%M%S")
+RUN_NAME = f"{RUN_STARTED_AT}_{SCRIPT_PATH.stem}_{REQUESTED_PROVIDER}_{TRANSLATION_MODE}"
+RUN_DIR = TEST_RUNS_ROOT / RUN_NAME
+RUN_EVENTS_PATH = RUN_DIR / "events.jsonl"
+RUN_SUMMARY_PATH = RUN_DIR / "timing_summary.txt"
+RUN_LOG_LOCK = threading.Lock()
+
+timing_samples = []
+
+# End-to-end first-visible latency.
+# We listen to RealtimeSTT's existing data websocket for recording_start,
+# so the preset RealtimeSTT server does NOT need to be modified.
+STT_EVENT_WS = os.getenv("STT_EVENT_WS", "ws://127.0.0.1:8888")
+
+vad_state_lock = threading.Lock()
+current_vad_turn_id = 0
+current_vad_start_perf = None
+current_vad_start_wall = None
+current_vad_waiting_for_first_visible = False
+first_visible_samples = []
+
+
+async def _vad_event_listener():
+    global current_vad_turn_id
+    global current_vad_start_perf
+    global current_vad_start_wall
+    global current_vad_waiting_for_first_visible
+
+    while True:
+        try:
+            async with websockets.connect(
+                STT_EVENT_WS,
+                max_size=None,   # RealtimeSTT also broadcasts large transcription_start audio payloads
+            ) as websocket:
+                print(f"[timing] listening for VAD events on {STT_EVENT_WS}", flush=True)
+
+                async for raw in websocket:
+                    if not isinstance(raw, str):
+                        continue
+
+                    try:
+                        message = json.loads(raw)
+                    except Exception:
+                        continue
+
+                    event_type = str(message.get("type", "")).lower()
+
+                    if event_type == "recording_start":
+                        with vad_state_lock:
+                            current_vad_turn_id += 1
+                            current_vad_start_perf = time.perf_counter()
+                            current_vad_start_wall = time.time()
+                            current_vad_waiting_for_first_visible = True
+
+                            turn_id = current_vad_turn_id
+                            wall = current_vad_start_wall
+
+                        append_timing_event(
+                            "RECORDING_START",
+                            turn_id=turn_id,
+                            speech_start_wall=wall,
+                        )
+
+                        print(
+                            f"[LATENCY] recording started turn={turn_id}",
+                            flush=True,
+                        )
+
+        except Exception as exc:
+            print(
+                f"[timing] VAD listener waiting for RealtimeSTT: {exc}",
+                flush=True,
+            )
+            await asyncio.sleep(1.0)
+
+
+def _run_vad_listener():
+    asyncio.run(_vad_event_listener())
+
+
+def start_vad_listener_thread():
+    thread = threading.Thread(
+        target=_run_vad_listener,
+        daemon=True,
+        name="helsinki-vad-timing-listener",
+    )
+    thread.start()
+
+
+def record_first_visible_if_needed(
+    source_text: str,
+    target_text: str,
+    event_label: str,
+):
+    global current_vad_waiting_for_first_visible
+
+    with vad_state_lock:
+        if (
+            not current_vad_waiting_for_first_visible
+            or current_vad_start_perf is None
+        ):
+            return
+
+        turn_id = current_vad_turn_id
+        start_perf = current_vad_start_perf
+        start_wall = current_vad_start_wall
+        current_vad_waiting_for_first_visible = False
+
+    first_visible_perf = time.perf_counter()
+    first_visible_wall = time.time()
+    latency = first_visible_perf - start_perf
+
+    first_visible_samples.append(latency)
+
+    append_timing_event(
+        "FIRST_VISIBLE",
+        turn_id=turn_id,
+        event_label=event_label,
+        source_text=source_text,
+        target_text=target_text,
+        speech_start_wall=start_wall,
+        first_visible_wall=first_visible_wall,
+        first_visible_latency_sec=round(latency, 4),
+    )
+
+    print(
+        f"[LATENCY] first visible turn={turn_id} "
+        f"latency={latency:.3f}s",
+        flush=True,
+    )
+
+    update_timing_summary()
+
+
+def init_timing_run():
+    RUN_DIR.mkdir(parents=True, exist_ok=True)
+
+    metadata = {
+        "started_at": datetime.now().isoformat(timespec="seconds"),
+        "script": str(SCRIPT_PATH),
+        "provider": REQUESTED_PROVIDER,
+        "mode": TRANSLATION_MODE,
+        "measurement_note": (
+            "translation_processing_sec measures translator processing after "
+            "RealtimeSTT has emitted a source unit; source_to_ui_sec measures "
+            "receipt of that source unit to UI emission. It does not include "
+            "the unknown amount of speech-to-RealtimeSTT stabilization delay."
+        ),
+    }
+
+    append_timing_event("RUN_START", **metadata)
+    print(f"[timing] run folder: {RUN_DIR}", flush=True)
+
+
+def append_timing_event(event_type: str, **fields):
+    event = {
+        "ts": datetime.now().isoformat(timespec="milliseconds"),
+        "event": event_type,
+        **fields,
+    }
+
+    with RUN_LOG_LOCK:
+        RUN_DIR.mkdir(parents=True, exist_ok=True)
+        with RUN_EVENTS_PATH.open("a", encoding="utf-8") as f:
+            f.write(json.dumps(event, ensure_ascii=False, default=str) + "\n")
+
+
+def update_timing_summary():
+    if not timing_samples:
+        return
+
+    translation_times = [
+        x["translation_processing_sec"]
+        for x in timing_samples
+        if x.get("translation_processing_sec") is not None
+    ]
+
+    source_to_ui_times = [
+        x["source_to_ui_sec"]
+        for x in timing_samples
+        if x.get("source_to_ui_sec") is not None
+    ]
+
+    def stats(values):
+        if not values:
+            return None
+
+        ordered = sorted(values)
+        n = len(ordered)
+
+        def percentile(p):
+            if n == 1:
+                return ordered[0]
+            position = (n - 1) * p
+            lo = int(position)
+            hi = min(lo + 1, n - 1)
+            fraction = position - lo
+            return ordered[lo] * (1 - fraction) + ordered[hi] * fraction
+
+        return {
+            "count": n,
+            "average": sum(ordered) / n,
+            "median": percentile(0.50),
+            "p90": percentile(0.90),
+            "max": max(ordered),
+            "min": min(ordered),
+        }
+
+    translation_stats = stats(translation_times)
+    source_to_ui_stats = stats(source_to_ui_times)
+    first_visible_stats = stats(first_visible_samples)
+
+    lines = [
+        f"Run: {RUN_NAME}",
+        f"Provider: {REQUESTED_PROVIDER}",
+        f"Mode: {TRANSLATION_MODE}",
+        "",
+        "IMPORTANT:",
+        "These timings start when rt_translate_from_logs.py receives a source unit.",
+        "They do not include RealtimeSTT's earlier speech-recognition/stabilization delay.",
+        "",
+    ]
+
+    if translation_stats:
+        lines += [
+            "Translation processing:",
+            f"  count:   {translation_stats['count']}",
+            f"  average: {translation_stats['average']:.3f} s",
+            f"  median:  {translation_stats['median']:.3f} s",
+            f"  p90:     {translation_stats['p90']:.3f} s",
+            f"  min:     {translation_stats['min']:.3f} s",
+            f"  max:     {translation_stats['max']:.3f} s",
+            "",
+        ]
+
+    if source_to_ui_stats:
+        lines += [
+            "Source-unit received -> UI emission:",
+            f"  count:   {source_to_ui_stats['count']}",
+            f"  average: {source_to_ui_stats['average']:.3f} s",
+            f"  median:  {source_to_ui_stats['median']:.3f} s",
+            f"  p90:     {source_to_ui_stats['p90']:.3f} s",
+            f"  min:     {source_to_ui_stats['min']:.3f} s",
+            f"  max:     {source_to_ui_stats['max']:.3f} s",
+            "",
+        ]
+
+    if first_visible_stats:
+        lines += [
+            "RealtimeSTT recording start -> first visible subtitle:",
+            f"  count:   {first_visible_stats['count']}",
+            f"  average: {first_visible_stats['average']:.3f} s",
+            f"  median:  {first_visible_stats['median']:.3f} s",
+            f"  p90:     {first_visible_stats['p90']:.3f} s",
+            f"  min:     {first_visible_stats['min']:.3f} s",
+            f"  max:     {first_visible_stats['max']:.3f} s",
+        ]
+
+    RUN_SUMMARY_PATH.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
 def now_wall() -> str:
@@ -1517,7 +1786,11 @@ def translate(text: str) -> str:
 
 
 
-def translate_and_emit(source_text: str, event_label: str = "Sentence") -> bool:
+def translate_and_emit(
+    source_text: str,
+    event_label: str = "Sentence",
+    source_received_perf: float | None = None,
+) -> bool:
     source_text = clean_text(source_text)
 
     if not source_text:
@@ -1528,7 +1801,16 @@ def translate_and_emit(source_text: str, event_label: str = "Sentence") -> bool:
         flush=True,
     )
 
+    if source_received_perf is None:
+        source_received_perf = time.perf_counter()
+
+    translation_started_perf = time.perf_counter()
     decision = translate_or_skip_with_memory(source_text)
+    translation_finished_perf = time.perf_counter()
+
+    translation_processing_sec = (
+        translation_finished_perf - translation_started_perf
+    )
 
     action = decision.get("action", "translate")
     target_text = clean_text(decision.get("translation", ""))
@@ -1547,6 +1829,14 @@ def translate_and_emit(source_text: str, event_label: str = "Sentence") -> bool:
         print(
             f"[memory-skip] Already covered; not sending subtitle: {source_text}",
             flush=True,
+        )
+
+        append_timing_event(
+            "TRANSLATION_SKIPPED",
+            event_label=event_label,
+            source_text=source_text,
+            translation_processing_sec=round(translation_processing_sec, 4),
+            reason=reason,
         )
         return False
 
@@ -1573,7 +1863,48 @@ def translate_and_emit(source_text: str, event_label: str = "Sentence") -> bool:
     # Readable timed subtitles for live display
     send_subtitles_to_ui(target_text)
 
+    ui_emitted_perf = time.perf_counter()
+    source_to_ui_sec = ui_emitted_perf - source_received_perf
+
+    # This is the end-to-end Helsinki pipeline measurement:
+    # RealtimeSTT recording start -> first committed translation sent to UI.
+    record_first_visible_if_needed(
+        source_text=source_text,
+        target_text=target_text,
+        event_label=event_label,
+    )
+
+    timing_item = {
+        "event_label": event_label,
+        "source_text": source_text,
+        "target_text": target_text,
+        "translation_processing_sec": translation_processing_sec,
+        "source_to_ui_sec": source_to_ui_sec,
+    }
+    timing_samples.append(timing_item)
+
+    append_timing_event(
+        "TRANSLATION_EMITTED",
+        event_label=event_label,
+        source_text=source_text,
+        target_text=target_text,
+        translation_processing_sec=round(translation_processing_sec, 4),
+        source_to_ui_sec=round(source_to_ui_sec, 4),
+        provider=ACTIVE_PROVIDER,
+    )
+
+    update_timing_summary()
+
+    print(
+        f"[TIMING] translate={translation_processing_sec:.3f}s "
+        f"source->ui={source_to_ui_sec:.3f}s",
+        flush=True,
+    )
+
     return True
+
+init_timing_run()
+start_vad_listener_thread()
 
 print(
     "[translator] Ready. Waiting for final Sentence lines and stable realtime sentence units...\n",
@@ -1582,6 +1913,7 @@ print(
 
 
 for line in sys.stdin:
+    source_line_received_perf = time.perf_counter()
     line = ansi_re.sub("", line).strip()
 
     # Keep showing original STT logs
@@ -1618,6 +1950,7 @@ for line in sys.stdin:
                 did_translate = translate_and_emit(
                     force_chunk,
                     event_label="Partial",
+                    source_received_perf=source_line_received_perf,
                 )
 
                 if did_translate:
