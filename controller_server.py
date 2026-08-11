@@ -33,6 +33,7 @@ Important
 from __future__ import annotations
 
 import json
+import asyncio
 import os
 import shlex
 import signal
@@ -41,6 +42,7 @@ import subprocess
 import sys
 import threading
 import time
+import websockets
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Optional
@@ -90,6 +92,7 @@ active_engine: Optional[str] = None
 active_mode: str = "fi-en"
 started_at: Optional[float] = None
 last_error: Optional[str] = None
+backend_state: str = "stopped"  # stopped | starting | ready | error
 
 
 # ============================================================
@@ -121,12 +124,66 @@ def process_running() -> bool:
 
 
 def port_is_open(port: int) -> bool:
-    try:
-        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
-            sock.settimeout(0.15)
-            return sock.connect_ex(("127.0.0.1", port)) == 0
-    except Exception:
-        return False
+    """Check LISTEN state without connecting, so websocket servers see no fake handshakes."""
+    wanted = f"{port:04X}"
+    for proc_file in ("/proc/net/tcp", "/proc/net/tcp6"):
+        try:
+            with open(proc_file, "r", encoding="utf-8") as f:
+                next(f, None)
+                for line in f:
+                    parts = line.split()
+                    if len(parts) < 4:
+                        continue
+                    local = parts[1]
+                    state = parts[3]
+                    if state == "0A" and local.rsplit(":", 1)[-1].upper() == wanted:
+                        return True
+        except Exception:
+            pass
+    return False
+
+
+def all_backend_ports_open() -> bool:
+    return all(port_is_open(port) for port in BACKEND_PORTS)
+
+
+async def _send_mode_to_live_backend(mode: str) -> dict:
+    async with websockets.connect("ws://127.0.0.1:6006", open_timeout=3, close_timeout=1) as ws:
+        await ws.send(json.dumps({"type": "set_mode", "mode": mode}))
+        raw = await asyncio.wait_for(ws.recv(), timeout=3)
+        return json.loads(raw)
+
+
+def send_mode_to_live_backend(mode: str) -> dict:
+    return asyncio.run(_send_mode_to_live_backend(mode))
+
+
+def _watch_backend_ready(process: subprocess.Popen, engine: str, timeout: float = 90.0) -> None:
+    global backend_state, last_error
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        with state_lock:
+            if backend_process is not process:
+                return
+        code = process.poll()
+        if code is not None:
+            with state_lock:
+                if backend_process is process:
+                    backend_state = "error"
+                    last_error = f"{ENGINE_LABELS[engine]} exited during startup with code {code}"
+            return
+        if all_backend_ports_open():
+            with state_lock:
+                if backend_process is process:
+                    backend_state = "ready"
+                    last_error = None
+            print(f"[controller] {ENGINE_LABELS[engine]} READY", flush=True)
+            return
+        time.sleep(0.25)
+    with state_lock:
+        if backend_process is process:
+            backend_state = "error"
+            last_error = f"{ENGINE_LABELS[engine]} did not become ready within {timeout:.0f}s"
 
 
 def wait_for_ports_to_close(timeout: float = 5.0) -> None:
@@ -201,6 +258,7 @@ def stop_backend() -> dict:
     global backend_process
     global active_engine
     global started_at
+    global backend_state
 
     with state_lock:
         process = backend_process
@@ -210,6 +268,7 @@ def stop_backend() -> dict:
             backend_process = None
             active_engine = None
             started_at = None
+            backend_state = "stopped"
 
             return {
                 "stopped": True,
@@ -270,6 +329,7 @@ def stop_backend() -> dict:
         backend_process = None
         active_engine = None
         started_at = None
+        backend_state = "stopped"
 
     # Important when switching from GPT/Qwen/Helsinki:
     # wait until 8888 / 6006 / 8899 are released before starting next backend.
@@ -288,6 +348,7 @@ def start_backend(engine: str, mode: str) -> dict:
     global active_mode
     global started_at
     global last_error
+    global backend_state
 
     engine = engine.strip().lower()
     mode = mode.strip().lower()
@@ -339,6 +400,10 @@ def start_backend(engine: str, mode: str) -> dict:
         flush=True,
     )
 
+    with state_lock:
+        backend_state = "starting"
+        last_error = None
+
     try:
         process = subprocess.Popen(
             command,
@@ -349,7 +414,9 @@ def start_backend(engine: str, mode: str) -> dict:
         )
 
     except Exception as exc:
-        last_error = str(exc)
+        with state_lock:
+            last_error = str(exc)
+            backend_state = "error"
         raise
 
     # Catch obvious import/path/config failures immediately.
@@ -358,10 +425,12 @@ def start_backend(engine: str, mode: str) -> dict:
     return_code = process.poll()
 
     if return_code is not None:
-        last_error = (
-            f"{ENGINE_LABELS[engine]} exited during startup "
-            f"with code {return_code}"
-        )
+        with state_lock:
+            last_error = (
+                f"{ENGINE_LABELS[engine]} exited during startup "
+                f"with code {return_code}"
+            )
+            backend_state = "error"
 
         raise RuntimeError(last_error)
 
@@ -370,7 +439,14 @@ def start_backend(engine: str, mode: str) -> dict:
         active_engine = engine
         active_mode = mode
         started_at = time.time()
+        backend_state = "starting"
         last_error = None
+
+    threading.Thread(
+        target=_watch_backend_ready,
+        args=(process, engine),
+        daemon=True,
+    ).start()
 
     return status_payload()
 
@@ -380,23 +456,37 @@ def switch_engine(engine: str) -> dict:
 
 
 def switch_mode(mode: str) -> dict:
-    global active_mode
+    global active_mode, last_error
 
     mode = mode.strip().lower()
-
     if mode not in VALID_MODES:
-        raise ValueError(
-            f"mode must be one of: {sorted(VALID_MODES)}"
-        )
+        raise ValueError(f"mode must be one of: {sorted(VALID_MODES)}")
 
-    engine_to_restart = active_engine
+    if active_engine is None:
+        active_mode = mode
+        return status_payload()
 
-    if engine_to_restart is not None:
-        # start_backend will update active_mode AFTER restart
-        return start_backend(engine_to_restart, mode)
+    if mode == active_mode:
+        return status_payload()
 
-    active_mode = mode
-    return status_payload()
+    # GPT/Qwen keep Whisper + translator loaded. Only change runtime mode.
+    if active_engine in {"gpt", "qwen"}:
+        if backend_state != "ready":
+            raise RuntimeError(f"{ENGINE_LABELS[active_engine]} is not ready yet")
+        reply = send_mode_to_live_backend(mode)
+        if reply.get("type") == "mode_error" or reply.get("error"):
+            raise RuntimeError(reply.get("error", "backend rejected mode switch"))
+        active_mode = mode
+        last_error = None
+        result = status_payload()
+        result["mode_switched_live"] = True
+        return result
+
+    # Helsinki's RealtimeSTT language is fixed at process launch, so it still restarts.
+    result = start_backend(active_engine, mode)
+    result["mode_switched_live"] = False
+    result["restarted"] = True
+    return result
 
 
 # ============================================================
@@ -413,6 +503,8 @@ def status_payload() -> dict:
 
     return {
         "running": running,
+        "state": backend_state if running else "stopped",
+        "ready": bool(running and backend_state == "ready"),
 
         "engine": active_engine,
 

@@ -56,6 +56,74 @@ SOURCE_LANGUAGE_NAME = LANGUAGE_NAMES[SOURCE_LANGUAGE]
 TARGET_LANGUAGE_NAME = LANGUAGE_NAMES[TARGET_LANGUAGE]
 
 
+# Runtime language switching: keep Whisper/translator loaded and change only mode state.
+mode_lock = threading.RLock()
+MODE_GENERATION = 0
+
+def get_mode_generation() -> int:
+    with mode_lock:
+        return MODE_GENERATION
+
+def set_translation_mode(mode: str) -> dict:
+    global TRANSLATION_MODE, SOURCE_LANGUAGE, TARGET_LANGUAGE, LANGUAGE
+    global SOURCE_LANGUAGE_NAME, TARGET_LANGUAGE_NAME, MODE_GENERATION
+    global total_samples_seen
+
+    mode = str(mode or "").strip().lower()
+    if mode not in {"fi-en", "en-fi"}:
+        raise ValueError(f"Unsupported TRANSLATION_MODE: {mode}")
+
+    with mode_lock:
+        if mode == TRANSLATION_MODE:
+            return {
+                "type": "mode_changed",
+                "mode": TRANSLATION_MODE,
+                "source_language": SOURCE_LANGUAGE,
+                "target_language": TARGET_LANGUAGE,
+                "generation": MODE_GENERATION,
+                "changed": False,
+            }
+
+        TRANSLATION_MODE = mode
+        SOURCE_LANGUAGE, TARGET_LANGUAGE = mode.split("-")
+        LANGUAGE = SOURCE_LANGUAGE
+        SOURCE_LANGUAGE_NAME = LANGUAGE_NAMES[SOURCE_LANGUAGE]
+        TARGET_LANGUAGE_NAME = LANGUAGE_NAMES[TARGET_LANGUAGE]
+        MODE_GENERATION += 1
+        generation = MODE_GENERATION
+
+    # Drop buffered audio from the previous direction. The model stays loaded.
+    with audio_lock:
+        audio_chunks.clear()
+        total_samples_seen = 0
+
+    # Remove queued work from the previous direction. An already-running model
+    # request cannot be cancelled, but its result is discarded by generation.
+    for q in (translation_request_queue, translation_result_queue):
+        try:
+            while True:
+                q.get_nowait()
+        except queue.Empty:
+            pass
+
+    set_translation_busy(False)
+
+    print(
+        f"[MODE_SWITCH] {SOURCE_LANGUAGE_NAME} → {TARGET_LANGUAGE_NAME} "
+        f"(generation={generation}, model kept loaded)",
+        flush=True,
+    )
+
+    return {
+        "type": "mode_changed",
+        "mode": TRANSLATION_MODE,
+        "source_language": SOURCE_LANGUAGE,
+        "target_language": TARGET_LANGUAGE,
+        "generation": generation,
+        "changed": True,
+    }
+
+
 STEP_SEC = 0.25          # realtime mode: ask Whisper often
 WINDOW_SEC = 5.0        # shorter window for lower latency
 SAFETY_DELAY = 0.9     # realtime mode: lower stability delay
@@ -938,6 +1006,19 @@ async def browser_control_handler(websocket):
         async for message in websocket:
             print("[browser control]", message, flush=True)
 
+            try:
+                payload = json.loads(message)
+            except Exception:
+                payload = {}
+
+            if payload.get("type") == "set_mode":
+                try:
+                    reply = set_translation_mode(payload.get("mode", ""))
+                except Exception as exc:
+                    reply = {"type": "mode_error", "error": str(exc)}
+                await websocket.send(json.dumps(reply))
+                continue
+
             await websocket.send(json.dumps({
                 "status": "success",
                 "message": "accepted by Faster-Whisper live server"
@@ -1681,6 +1762,7 @@ def live_processing_loop(model):
 
     turn_start_gate_active = True
     turn_start_state = {"last_norm": "", "confirm_count": 0}
+    active_mode_generation = get_mode_generation()
 
     def current_source_words() -> list[str]:
         return committed_words[utterance_start_index:]
@@ -1795,6 +1877,7 @@ def live_processing_loop(model):
             "source_age": source_age,
             "created_audio_time": last_audio_time_seen,
             "trigger": trigger,
+            "mode_generation": get_mode_generation(),
         }
 
         if not submit_translation_request(request):
@@ -1943,6 +2026,15 @@ def live_processing_loop(model):
 
     def apply_translation_result(result: dict):
         nonlocal pending_final_requested
+
+        if result.get("mode_generation") != get_mode_generation():
+            print(
+                f"[DISCARD_STALE_MODE_RESULT] request_generation="
+                f"{result.get('mode_generation')} current={get_mode_generation()}",
+                flush=True,
+            )
+            return
+
         set_translation_busy(False)
 
         translation = result.get("qwen_result", {}).get("translation", "")
@@ -1999,6 +2091,40 @@ def live_processing_loop(model):
     
     while True:
         time.sleep(STEP_SEC)
+
+        current_generation = get_mode_generation()
+        if current_generation != active_mode_generation:
+            # Direction changed without restarting the process/model. Start a clean
+            # utterance so words/history from the old language cannot leak across.
+            committed_words.clear()
+            last_committed_end_time = 0.0
+            last_words = []
+            last_window_start_time = 0.0
+            silence_started_at = None
+            last_processed_sample_count = -1
+            last_audio_time_seen = 0.0
+            utterance_start_index = 0
+            utterance_open_audio_time = None
+            utterance_version = 0
+            last_submitted_version = 0
+            last_submitted_word_count = 0
+            last_submit_wall_time = 0.0
+            pending_final_requested = False
+            provisional_boundary_end = None
+            provisional_boundary_audio_time = None
+            candidate_history.clear()
+            visible_tokens = []
+            latest_candidate_tokens = []
+            first_visible_audio_time = None
+            final_prefix_retry_count = 0
+            translation_history = []
+            turn_start_gate_active = True
+            turn_start_state = {"last_norm": "", "confirm_count": 0}
+            active_mode_generation = current_generation
+            print(
+                f"[LIVE_MODE_READY] {SOURCE_LANGUAGE_NAME} → {TARGET_LANGUAGE_NAME}",
+                flush=True,
+            )
 
         while True:
             try:

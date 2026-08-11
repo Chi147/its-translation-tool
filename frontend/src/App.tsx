@@ -65,8 +65,6 @@ function normalizeSpaces(text = "") {
   return text.replace(/\s+/g, " ").trim();
 }
 
-// A live/growing message often contains words that are already committed.
-// Render only the genuinely new suffix so bold + faded text never repeats.
 function getUncommittedSuffix(committed = "", live = "") {
   const base = normalizeSpaces(committed);
   const preview = normalizeSpaces(live);
@@ -85,8 +83,6 @@ function getUncommittedSuffix(committed = "", live = "") {
   const baseNorm = baseWords.map(normalizeToken);
   const previewNorm = previewWords.map(normalizeToken);
 
-  // If the whole live candidate already exists at the end of committed text,
-  // there is nothing provisional left to show.
   if (previewNorm.length <= baseNorm.length) {
     const tail = baseNorm.slice(-previewNorm.length);
     if (tail.every((word, i) => word === previewNorm[i])) {
@@ -94,7 +90,6 @@ function getUncommittedSuffix(committed = "", live = "") {
     }
   }
 
-  // If the backend sends full cumulative text, strip the committed prefix.
   const commonFromStart = Math.min(baseNorm.length, previewNorm.length);
   let startMatch = 0;
   while (
@@ -108,18 +103,14 @@ function getUncommittedSuffix(committed = "", live = "") {
     return previewWords.slice(startMatch).join(" ");
   }
 
-  // Normal streaming case:
-  // find the largest word-level overlap between the END of committed text
-  // and the START of the live candidate. Punctuation/case differences do not
-  // matter, e.g. "sector" matches "sector,".
   const maxOverlap = Math.min(baseNorm.length, previewNorm.length);
 
   for (let size = maxOverlap; size >= 1; size--) {
-    let matches = true
+    let matches = true;
     for (let i = 0; i < size; i++) {
       if (baseNorm[baseNorm.length - size + i] !== previewNorm[i]) {
-        matches = false
-        break
+        matches = false;
+        break;
       }
     }
 
@@ -131,8 +122,6 @@ function getUncommittedSuffix(committed = "", live = "") {
   return preview;
 }
 
-// Update source transcript safely when a backend sends cumulative source text.
-// Do not append the same source sentence twice.
 function mergeSourceText(previous = "", incoming = "") {
   const oldText = normalizeSpaces(previous);
   const newText = normalizeSpaces(incoming);
@@ -141,10 +130,8 @@ function mergeSourceText(previous = "", incoming = "") {
   if (!oldText) return newText;
   if (oldText === newText || oldText.endsWith(newText)) return oldText;
 
-  // Backend may send the complete accumulated transcript.
   if (newText.startsWith(oldText)) return newText;
 
-  // Avoid duplicated overlap at the boundary.
   const max = Math.min(oldText.length, newText.length);
   for (let size = max; size >= 1; size--) {
     if (oldText.slice(-size) === newText.slice(0, size)) {
@@ -155,9 +142,6 @@ function mergeSourceText(previous = "", incoming = "") {
   return normalizeSpaces(`${oldText} ${newText}`);
 }
 
-// Visual presentation only. The backend result is already committed.
- // Reveal a small amount at a time so a long sentence does not visibly "jump"
- // into the reading panel all at once.
 const REVEAL_WORDS_PER_STEP = 2;
 const REVEAL_STEP_MS = 55;
 
@@ -175,7 +159,7 @@ function splitIntoRevealChunks(text = "") {
 export default function App() {
   const [theme, setTheme] = useState<Theme>(() => (localStorage.getItem("translation-theme") as Theme) || "dark");
   const [viewMode, setViewMode] = useState<ViewMode>("split");
-  const [languageMode, setLanguageMode] = useState<LanguageMode>("auto");
+  const [languageMode, setLanguageMode] = useState<LanguageMode>("fi-en");
   const [engine, setEngine] = useState<Engine>("gpt");
 
   const [isRecording, setIsRecording] = useState(false);
@@ -190,7 +174,12 @@ export default function App() {
   const [sourceLanguage, setSourceLanguage] = useState("");
   const [targetLanguage, setTargetLanguage] = useState("");
 
+  // ONLY for stable split-view columns.
+  const [finnishText, setFinnishText] = useState("");
+  const [englishText, setEnglishText] = useState("");
+
   const [controllerStatus, setControllerStatus] = useState("Checking controller...");
+  const [backendState, setBackendState] = useState<"stopped" | "starting" | "ready" | "error">("stopped");
   const [isSwitchingMode, setIsSwitchingMode] = useState(false);
   const [isSwitchingEngine, setIsSwitchingEngine] = useState(false);
   const [autoScroll, setAutoScroll] = useState(true);
@@ -204,9 +193,24 @@ export default function App() {
 
   const transcriptRef = useRef("");
   const translationRef = useRef("");
+  const finnishTextRef = useRef("");
+  const englishTextRef = useRef("");
   const revealQueueRef = useRef<string[]>([]);
   const revealTimerRef = useRef<number | null>(null);
   const userScrollRef = useRef(false);
+
+  function addToLanguageColumn(language: string, text: string) {
+    const clean = normalizeSpaces(text);
+    if (!clean) return;
+
+    if (language === "fi") {
+      finnishTextRef.current = mergeSourceText(finnishTextRef.current, clean);
+      setFinnishText(finnishTextRef.current);
+    } else if (language === "en") {
+      englishTextRef.current = mergeSourceText(englishTextRef.current, clean);
+      setEnglishText(englishTextRef.current);
+    }
+  }
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -215,6 +219,8 @@ export default function App() {
 
   useEffect(() => {
     fetchControllerStatus();
+    const timer = window.setInterval(fetchControllerStatus, 700);
+    return () => window.clearInterval(timer);
   }, []);
 
   useEffect(() => {
@@ -237,7 +243,7 @@ export default function App() {
     });
 
     return () => window.cancelAnimationFrame(frame);
-  }, [transcript, translation, realtimeText, liveSubtitle, autoScroll]);
+  }, [transcript, translation, realtimeText, liveSubtitle, finnishText, englishText, autoScroll]);
 
   async function fetchControllerStatus() {
     try {
@@ -252,21 +258,61 @@ export default function App() {
         setEngine(data.engine);
       }
 
-      setControllerStatus(
-        data.running
-          ? `Running: ${data.label || data.engine_label || data.mode || "controller"}`
-          : "Stopped"
-      );
+      if (data.mode === "fi-en" || data.mode === "en-fi") {
+        setLanguageMode(data.mode);
+      }
+
+      const nextState =
+        data.state === "starting" || data.state === "ready" || data.state === "error"
+          ? data.state
+          : data.running
+          ? "ready"
+          : "stopped";
+      setBackendState(nextState);
+
+      if (nextState === "starting") {
+        setControllerStatus(`Starting ${data.engine_label || data.engine || "engine"}…`);
+      } else if (nextState === "ready") {
+        setControllerStatus(`Ready: ${data.label || data.engine_label || data.mode || "controller"}`);
+      } else if (nextState === "error") {
+        setControllerStatus(`Error: ${data.last_error || "backend failed to start"}`);
+      } else {
+        setControllerStatus("Stopped");
+      }
     } catch (error) {
       console.error(error);
       setControllerStatus("Controller not reachable");
     }
   }
 
+  async function waitForBackendReady(timeoutMs = 90000) {
+    const deadline = Date.now() + timeoutMs;
+    while (Date.now() < deadline) {
+      const response = await fetch(`${CONTROLLER_URL}/status`);
+      const data = await response.json();
+
+      if (data.state === "ready" || data.ready === true) {
+        setBackendState("ready");
+        setControllerStatus(`Ready: ${data.label || data.engine_label || data.mode || "controller"}`);
+        return data;
+      }
+
+      if (data.state === "error") {
+        setBackendState("error");
+        throw new Error(data.last_error || "Backend failed to start");
+      }
+
+      setBackendState("starting");
+      await new Promise((resolve) => window.setTimeout(resolve, 500));
+    }
+    throw new Error("Backend startup timed out");
+  }
+
   async function switchEngine(nextEngine: Engine) {
     if (isSwitchingEngine) return;
 
     setIsSwitchingEngine(true);
+    setBackendState("starting");
 
     const label =
       nextEngine === "gpt"
@@ -277,7 +323,6 @@ export default function App() {
 
     setControllerStatus(`Switching to ${label}...`);
 
-    // Disconnect from the old backend before the controller stops it.
     dataSocketRef.current?.close();
     dataSocketRef.current = null;
 
@@ -301,12 +346,9 @@ export default function App() {
       }
 
       setEngine(nextEngine);
-      setControllerStatus(
-        `Running: ${data.label || data.engine_label || label}`
-      );
+      setControllerStatus(`Starting ${data.engine_label || label}…`);
 
-      // Give 8888/8899 a short moment to bind.
-      await new Promise((resolve) => window.setTimeout(resolve, 900));
+      await waitForBackendReady();
 
       if (isRecording) {
         await connectToTranslationSocket();
@@ -327,15 +369,11 @@ export default function App() {
   }
 
   async function switchLanguageMode(mode: LanguageMode) {
-    setLanguageMode(mode);
-
-    if (mode === "auto") {
-      setControllerStatus("Auto language detection");
-      return;
-    }
+    if (mode === "auto") return;
+    if (backendState !== "ready" || isSwitchingEngine || isSwitchingMode) return;
 
     setIsSwitchingMode(true);
-    setControllerStatus("Switching mode...");
+    setControllerStatus("Switching language…");
 
     try {
       const response = await fetch(`${CONTROLLER_URL}/switch-mode`, {
@@ -344,10 +382,39 @@ export default function App() {
         body: JSON.stringify({ mode }),
       });
       const data = await response.json();
-      setControllerStatus(data.error ? `Error: ${data.error}` : `Running: ${data.label || data.mode}`);
+
+      if (!response.ok || data.error) {
+        throw new Error(data.error || `HTTP ${response.status}`);
+      }
+
+      setLanguageMode(mode);
+
+      if (data.state === "starting") {
+        setBackendState("starting");
+
+        if (isRecording) {
+          dataSocketRef.current?.close();
+          translationSocketRef.current?.close();
+          dataSocketRef.current = null;
+          translationSocketRef.current = null;
+          setSttConnected(false);
+          setTranslatorConnected(false);
+        }
+
+        await waitForBackendReady();
+
+        if (isRecording) {
+          await connectToTranslationSocket();
+          await connectToDataSocket();
+        }
+      } else {
+        setBackendState("ready");
+        setControllerStatus(`Ready: ${data.label || data.mode}`);
+      }
     } catch (error) {
       console.error(error);
-      setControllerStatus("Failed to switch mode");
+      setControllerStatus(`Failed to switch language: ${error instanceof Error ? error.message : String(error)}`);
+      await fetchControllerStatus();
     } finally {
       setIsSwitchingMode(false);
     }
@@ -413,12 +480,10 @@ export default function App() {
             return;
           }
 
-          // Unknown STT event name, but it still contains source text.
           if (sourceText) {
             setRealtimeText(sourceText);
           }
         } catch {
-          // Also accept plain-text STT messages.
           const text = normalizeSpaces(String(event.data || ""));
           if (text) {
             setRealtimeText(text);
@@ -452,8 +517,6 @@ export default function App() {
           if (message.source_language) setSourceLanguage(normalizeLanguage(message.source_language));
           if (message.target_language) setTargetLanguage(normalizeLanguage(message.target_language));
 
-          // Newer backends may send the committed source text together
-          // with the translation instead of through the STT WebSocket.
           const sourceFromTranslation =
             message.source_text ||
             message.source ||
@@ -469,6 +532,18 @@ export default function App() {
               sourceFromTranslation
             );
             setTranscript(transcriptRef.current);
+          }
+
+          // ONLY NEW LOGIC:
+          // final bilingual packets are placed into fixed language columns.
+          if (message.type === "bilingual") {
+            const srcLang = normalizeLanguage(message.source_language || "");
+            const tgtLang = normalizeLanguage(message.target_language || "");
+            const srcText = normalizeSpaces(message.source_text || "");
+            const tgtText = normalizeSpaces(message.translation || "");
+
+            if (srcLang && srcText) addToLanguageColumn(srcLang, srcText);
+            if (tgtLang && tgtText) addToLanguageColumn(tgtLang, tgtText);
           }
 
           if (message.type === "translation") {
@@ -496,8 +571,6 @@ export default function App() {
             translationRef.current = merged;
             setLiveSubtitle("");
 
-            // Show long final sentences in short, fast chunks so the
-            // paragraph grows smoothly instead of jumping all at once.
             revealCommittedTranslation(newPart);
           }
 
@@ -510,8 +583,6 @@ export default function App() {
             const text = (message.text || "").trim();
             if (!text) return;
 
-            // Subtitle is provisional/live UI only.
-            // Never append it to finalized translation history.
             setLiveSubtitle(text);
           }
         } catch {
@@ -529,6 +600,36 @@ export default function App() {
 
       socket.onclose = () => setTranslatorConnected(false);
     });
+  }
+
+  async function connectToTranslationSocketWithRetry(
+    attempts = 20,
+    delayMs = 300,
+  ): Promise<WebSocket> {
+    let lastError: unknown = null;
+
+    for (let attempt = 1; attempt <= attempts; attempt++) {
+      try {
+        const existing = translationSocketRef.current;
+        if (existing?.readyState === WebSocket.OPEN) {
+          setTranslatorConnected(true);
+          return existing;
+        }
+
+        return await connectToTranslationSocket();
+      } catch (error) {
+        lastError = error;
+        setTranslatorConnected(false);
+
+        if (attempt < attempts) {
+          await new Promise((resolve) => window.setTimeout(resolve, delayMs));
+        }
+      }
+    }
+
+    throw lastError instanceof Error
+      ? lastError
+      : new Error("Translation WebSocket did not become ready.");
   }
 
   function sendAudioChunk(audioData: Float32Array, sampleRate: number) {
@@ -585,14 +686,23 @@ export default function App() {
   }
 
   async function startRecording() {
+    if (backendState !== "ready") {
+      alert("Please wait until the selected translation engine shows Ready.");
+      return;
+    }
+
     try {
       setSeconds(0);
       setRealtimeText("");
       setTranscript("");
       setTranslation("");
       setLiveSubtitle("");
+      setFinnishText("");
+      setEnglishText("");
       transcriptRef.current = "";
       translationRef.current = "";
+      finnishTextRef.current = "";
+      englishTextRef.current = "";
       revealQueueRef.current = [];
 
       if (revealTimerRef.current !== null) {
@@ -600,8 +710,10 @@ export default function App() {
         revealTimerRef.current = null;
       }
 
-      await connectToTranslationSocket().catch(() => console.warn("Translation socket unavailable."));
+      setControllerStatus("Connecting subtitle channel...");
+      await connectToTranslationSocketWithRetry();
       await connectToDataSocket();
+      setControllerStatus(`Ready: ${engine === "gpt" ? "GPT" : engine === "qwen" ? "Qwen" : "Helsinki-NLP"} · ${languageMode}`);
 
       const audioContext = new AudioContext();
       const mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -649,8 +761,12 @@ export default function App() {
     setLiveSubtitle("");
     setSourceLanguage("");
     setTargetLanguage("");
+    setFinnishText("");
+    setEnglishText("");
     transcriptRef.current = "";
     translationRef.current = "";
+    finnishTextRef.current = "";
+    englishTextRef.current = "";
     revealQueueRef.current = [];
 
     if (revealTimerRef.current !== null) {
@@ -660,7 +776,7 @@ export default function App() {
   }
 
   async function copyAll() {
-    const text = viewMode === "split" ? `${transcript}\n\n${translation}` : translation;
+    const text = viewMode === "split" ? `${finnishText}\n\n${englishText}` : translation;
     if (!text) return;
     try {
       await navigator.clipboard.writeText(text);
@@ -680,8 +796,6 @@ export default function App() {
   }
 
   function handlePanelScroll() {
-    // Programmatic scrollTo() also fires scroll events.
-    // Ignore those so "Jump to live" never flashes during new subtitles.
     if (!userScrollRef.current) return;
     updateUserScrollState();
   }
@@ -726,10 +840,12 @@ export default function App() {
     targetLanguage ||
     (languageMode === "fi-en" ? "en" : languageMode === "en-fi" ? "fi" : detectedSource === "fi" ? "en" : "fi");
 
-  const leftParts = useMemo(() => splitOldAndCurrent(transcript, 3), [transcript]);
-  const rightParts = useMemo(() => splitOldAndCurrent(translation, 3), [translation]);
+  const leftParts = useMemo(() => splitOldAndCurrent(finnishText, 3), [finnishText]);
+  const rightParts = useMemo(() => splitOldAndCurrent(englishText, 3), [englishText]);
 
-  // Only show words that are not already present in committed text.
+  // Single view stays exactly as before: current translated output.
+  const singleParts = useMemo(() => splitOldAndCurrent(translation, 3), [translation]);
+
   const statusText = isRecording
     ? sttConnected && translatorConnected
       ? "LIVE"
@@ -761,7 +877,7 @@ export default function App() {
           </button>
 
           {!isRecording ? (
-            <button className="start-button" onClick={startRecording}>
+            <button className="start-button" onClick={startRecording} disabled={backendState !== "ready" || isSwitchingEngine}>
               <span className="play-icon">▶</span>
               Start
             </button>
@@ -805,13 +921,13 @@ export default function App() {
 
       <section className="control-strip">
         <div className="direction-selector">
-          <button className={languageMode === "auto" ? "active" : ""} onClick={() => switchLanguageMode("auto")}>
+          <button className={languageMode === "auto" ? "active" : ""} disabled title="Auto mode will be enabled after live manual switching is validated">
             AUTO FI ⇆ EN
           </button>
-          <button className={languageMode === "fi-en" ? "active" : ""} disabled={isSwitchingMode} onClick={() => switchLanguageMode("fi-en")}>
+          <button className={languageMode === "fi-en" ? "active" : ""} disabled={backendState !== "ready" || isSwitchingMode || isSwitchingEngine} onClick={() => switchLanguageMode("fi-en")}>
             FI → EN
           </button>
-          <button className={languageMode === "en-fi" ? "active" : ""} disabled={isSwitchingMode} onClick={() => switchLanguageMode("en-fi")}>
+          <button className={languageMode === "en-fi" ? "active" : ""} disabled={backendState !== "ready" || isSwitchingMode || isSwitchingEngine} onClick={() => switchLanguageMode("en-fi")}>
             EN → FI
           </button>
         </div>
@@ -842,8 +958,8 @@ export default function App() {
         {viewMode === "split" ? (
           <>
             <div className="split-labels">
-              <div><span className="language-dot" />{languageName(detectedSource)}</div>
-              <div><span className="language-dot" />{languageName(detectedTarget)}</div>
+              <div><span className="language-dot" />Finnish</div>
+              <div><span className="language-dot" />English</div>
             </div>
 
             <div className="split-content">
@@ -851,7 +967,7 @@ export default function App() {
                 <div className="reading-text">
                   {leftParts.oldText && <span className="old-copy">{leftParts.oldText} </span>}
                   <span className="active-copy">
-                    {leftParts.currentText || "Waiting for speech…"}
+                    {leftParts.currentText || "Waiting for Finnish…"}
                   </span>
                 </div>
               </article>
@@ -860,7 +976,7 @@ export default function App() {
                 <div className="reading-text">
                   {rightParts.oldText && <span className="old-copy">{rightParts.oldText} </span>}
                   <span className="active-copy">
-                    {rightParts.currentText || "Translation will appear here…"}
+                    {rightParts.currentText || "Waiting for English…"}
                   </span>
                 </div>
               </article>
@@ -870,9 +986,9 @@ export default function App() {
           <div className="single-content">
             <div className="single-language-label">{languageName(detectedTarget)}</div>
             <div className="single-reading">
-              {rightParts.oldText && <span className="old-copy">{rightParts.oldText} </span>}
+              {singleParts.oldText && <span className="old-copy">{singleParts.oldText} </span>}
               <span className="active-copy">
-                {rightParts.currentText || "Translation will appear here…"}
+                {singleParts.currentText || "Translation will appear here…"}
               </span>
             </div>
           </div>
