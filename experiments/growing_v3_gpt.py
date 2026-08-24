@@ -2505,7 +2505,29 @@ async def translation_handler(websocket):
     translation_clients.add(websocket)
 
     try:
-        await websocket.wait_closed()
+        # Initial handshake so browser knows this is really our 8899 server.
+        await websocket.send(json.dumps({
+            "type": "hello",
+            "channel": "translation",
+            "server_time": time.time(),
+        }))
+
+        async for raw_message in websocket:
+            try:
+                message = json.loads(raw_message)
+            except (json.JSONDecodeError, TypeError):
+                continue
+
+            if message.get("type") == "ping":
+                await websocket.send(json.dumps({
+                    "type": "pong",
+                    "timestamp": message.get("timestamp"),
+                    "server_time": time.time(),
+                }))
+
+    except websockets.exceptions.ConnectionClosed:
+        pass
+
     finally:
         translation_clients.discard(websocket)
         print("[translator websocket] UI client disconnected", flush=True)

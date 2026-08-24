@@ -496,15 +496,37 @@ def switch_mode(mode: str) -> dict:
 def status_payload() -> dict:
     running = process_running()
 
-    uptime = None
+    ports = {
+        str(port): port_is_open(port)
+        for port in BACKEND_PORTS
+    }
 
+    all_ports_healthy = all(ports.values())
+
+    # One clear live state.
+    if not running:
+        live_state = "stopped"
+
+    elif backend_state == "error":
+        live_state = "error"
+
+    elif backend_state == "starting":
+        live_state = "starting"
+
+    elif backend_state == "ready" and not all_ports_healthy:
+        live_state = "degraded"
+
+    else:
+        live_state = "ready"
+
+    uptime = None
     if running and started_at is not None:
         uptime = round(time.time() - started_at, 1)
 
     return {
         "running": running,
-        "state": backend_state if running else "stopped",
-        "ready": bool(running and backend_state == "ready"),
+        "state": live_state,
+        "ready": live_state == "ready",
 
         "engine": active_engine,
 
@@ -529,7 +551,6 @@ def status_payload() -> dict:
         ),
 
         "uptime_seconds": uptime,
-
         "last_error": last_error,
 
         "paths": {
@@ -540,13 +561,9 @@ def status_payload() -> dict:
             "realtime_stt": str(REALTIME_STT_DIR),
         },
 
-        "ports": {
-            str(port): port_is_open(port)
-            for port in BACKEND_PORTS
-        },
+        "ports": ports,
     }
-
-
+    
 # ============================================================
 # HTTP API
 # ============================================================

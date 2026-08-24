@@ -5,8 +5,11 @@ import { DATA_URL, TRANSLATION_URL, CONTROLLER_URL } from "./constants/urls";
 
 type Theme = "dark" | "light";
 type ViewMode = "single" | "split";
-type LanguageMode = "auto" | "fi-en" | "en-fi";
+type LanguageMode = "fi-en" | "en-fi";
 type Engine = "gpt" | "qwen" | "helsinki";
+
+const DEFAULT_ENGINE: Engine = "gpt";
+const DEFAULT_LANGUAGE_MODE: LanguageMode = "fi-en";
 
 type TranslationMessage = {
   type?: string;
@@ -27,6 +30,11 @@ type TranslationMessage = {
   partial?: string;
   final?: string;
 };
+
+const TRANSLATION_HEARTBEAT_MS = 2000;
+const TRANSLATION_HEARTBEAT_TIMEOUT_MS = 6000;
+const TRANSLATION_RECONNECT_MS = 750;
+const DATA_RECONNECT_MS = 750;
 
 function normalizeLanguage(value = "") {
   const v = value.toLowerCase();
@@ -159,13 +167,16 @@ function splitIntoRevealChunks(text = "") {
 export default function App() {
   const [theme, setTheme] = useState<Theme>(() => (localStorage.getItem("translation-theme") as Theme) || "dark");
   const [viewMode, setViewMode] = useState<ViewMode>("split");
-  const [languageMode, setLanguageMode] = useState<LanguageMode>("fi-en");
-  const [engine, setEngine] = useState<Engine>("gpt");
+  const [languageMode, setLanguageMode] = useState<LanguageMode>(DEFAULT_LANGUAGE_MODE);
+  const [engine, setEngine] = useState<Engine>(DEFAULT_ENGINE);
 
   const [isRecording, setIsRecording] = useState(false);
   const [seconds, setSeconds] = useState(0);
   const [sttConnected, setSttConnected] = useState(false);
   const [translatorConnected, setTranslatorConnected] = useState(false);
+  const [microphoneConnected, setMicrophoneConnected] = useState(false);
+  const [audioSignalSeen, setAudioSignalSeen] = useState(false);
+  const [asrSeen, setAsrSeen] = useState(false);
 
   const [realtimeText, setRealtimeText] = useState("");
   const [transcript, setTranscript] = useState("");
@@ -179,13 +190,28 @@ export default function App() {
   const [englishText, setEnglishText] = useState("");
 
   const [controllerStatus, setControllerStatus] = useState("Checking controller...");
-  const [backendState, setBackendState] = useState<"stopped" | "starting" | "ready" | "error">("stopped");
+  const [backendState, setBackendState] = useState<"stopped" | "starting" | "ready" | "degraded" | "error">("stopped");
   const [isSwitchingMode, setIsSwitchingMode] = useState(false);
   const [isSwitchingEngine, setIsSwitchingEngine] = useState(false);
   const [autoScroll, setAutoScroll] = useState(true);
+  const [isFullscreen, setIsFullscreen] = useState(false);
 
   const dataSocketRef = useRef<WebSocket | null>(null);
   const translationSocketRef = useRef<WebSocket | null>(null);
+
+  // 8888 audio & whisper port reconnect 
+  const dataReconnectTimerRef = useRef<number | null>(null);
+  const keepDataSocketAliveRef = useRef(false);
+  
+  // 8899 translation port reconnect + hearbeat
+  const translationHeartbeatTimerRef = useRef<number | null>(null);
+  const translationReconnectTimerRef = useRef<number | null>(null);
+
+  const lastTranslationPongRef = useRef<number>(0);
+
+  // True means the app should keep 8899 alive.
+  // False means the user intentionally stopped it.
+  const keepTranslationSocketAliveRef = useRef(false);
   const audioContextRef = useRef<AudioContext | null>(null);
   const mediaStreamRef = useRef<MediaStream | null>(null);
   const mediaProcessorRef = useRef<ScriptProcessorNode | null>(null);
@@ -198,6 +224,44 @@ export default function App() {
   const revealQueueRef = useRef<string[]>([]);
   const revealTimerRef = useRef<number | null>(null);
   const userScrollRef = useRef(false);
+  const lastAudioSignalCheckRef = useRef(0);
+
+  // TEMPORARY TEST HELPER FOR 8888 AUTO-RECONNECT.
+  // Remove this useEffect after the 8888 reconnect test passes.
+  useEffect(() => {
+    (window as any).killAudioSocket = () => {
+      const socket = dataSocketRef.current;
+
+      console.log("[TEST] audio socket:", socket);
+
+      if (!socket) {
+        console.warn("[TEST] No audio socket exists");
+        return;
+      }
+
+      console.log(
+        "[TEST] 8888 readyState:",
+        socket.readyState,
+        "OPEN =",
+        WebSocket.OPEN
+      );
+
+      if (socket.readyState !== WebSocket.OPEN) {
+        console.warn(
+          "[TEST] 8888 socket is not OPEN, current state:",
+          socket.readyState
+        );
+        return;
+      }
+
+      console.log("[TEST] Manually closing OPEN 8888 audio socket");
+      socket.close();
+    };
+
+    return () => {
+      delete (window as any).killAudioSocket;
+    };
+  }, []);
 
   function addToLanguageColumn(language: string, text: string) {
     const clean = normalizeSpaces(text);
@@ -218,7 +282,25 @@ export default function App() {
   }, [theme]);
 
   useEffect(() => {
-    fetchControllerStatus();
+    const handleFullscreenChange = () => {
+      setIsFullscreen(
+        document.fullscreenElement === contentPanelRef.current
+      );
+    };
+
+    document.addEventListener("fullscreenchange", handleFullscreenChange);
+
+    return () => {
+      document.removeEventListener("fullscreenchange", handleFullscreenChange);
+    };
+  }, []);
+
+  useEffect(() => {
+    // On every fresh app load, make GPT + FI → EN the actual backend default.
+    // This runs only once; after startup the user can freely switch engines
+    // or language direction without being forced back to the defaults.
+    void initializeDefaultConfiguration();
+
     const timer = window.setInterval(fetchControllerStatus, 700);
     return () => window.clearInterval(timer);
   }, []);
@@ -245,6 +327,101 @@ export default function App() {
     return () => window.cancelAnimationFrame(frame);
   }, [transcript, translation, realtimeText, liveSubtitle, finnishText, englishText, autoScroll]);
 
+  async function initializeDefaultConfiguration() {
+    try {
+      setBackendState("starting");
+      setControllerStatus("Loading default: GPT · FI → EN…");
+
+      // Read the controller's real state first so we avoid unnecessary restarts.
+      let response = await fetch(`${CONTROLLER_URL}/status`);
+
+      if (!response.ok) {
+        throw new Error(`Controller status HTTP ${response.status}`);
+      }
+
+      let status = await response.json();
+
+      // Make GPT the real running engine, not just the highlighted UI button.
+      if (
+        status.engine !== DEFAULT_ENGINE ||
+        status.state !== "ready"
+      ) {
+        setControllerStatus("Starting default engine: GPT…");
+
+        response = await fetch(`${CONTROLLER_URL}/switch-engine`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ engine: DEFAULT_ENGINE }),
+        });
+
+        const engineData = await response.json();
+
+        if (!response.ok || engineData.error) {
+          throw new Error(
+            engineData.error || `Engine switch HTTP ${response.status}`
+          );
+        }
+
+        setEngine(DEFAULT_ENGINE);
+
+        // The controller normally returns "starting" while the backend restarts.
+        // Waiting here also guarantees the ports are healthy before mode setup.
+        await waitForBackendReady();
+      } else {
+        setEngine(DEFAULT_ENGINE);
+      }
+
+      // Re-read status after the engine is ready because the engine restart may
+      // have changed/reloaded the active language mode.
+      response = await fetch(`${CONTROLLER_URL}/status`);
+
+      if (!response.ok) {
+        throw new Error(`Controller status HTTP ${response.status}`);
+      }
+
+      status = await response.json();
+
+      // FI → EN is the application's default direction.
+      if (status.mode !== DEFAULT_LANGUAGE_MODE) {
+        setControllerStatus("Setting default language: FI → EN…");
+
+        response = await fetch(`${CONTROLLER_URL}/switch-mode`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ mode: DEFAULT_LANGUAGE_MODE }),
+        });
+
+        const modeData = await response.json();
+
+        if (!response.ok || modeData.error) {
+          throw new Error(
+            modeData.error || `Language switch HTTP ${response.status}`
+          );
+        }
+
+        setLanguageMode(DEFAULT_LANGUAGE_MODE);
+
+        if (modeData.state === "starting") {
+          await waitForBackendReady();
+        }
+      } else {
+        setLanguageMode(DEFAULT_LANGUAGE_MODE);
+      }
+
+      // Pull the final live state/label/ports into the UI.
+      await fetchControllerStatus();
+    } catch (error) {
+      console.error("[default startup]", error);
+
+      setBackendState("error");
+      setControllerStatus(
+        `Default startup failed: ${
+          error instanceof Error ? error.message : String(error)
+        }`
+      );
+    }
+  }
+
   async function fetchControllerStatus() {
     try {
       const response = await fetch(`${CONTROLLER_URL}/status`);
@@ -263,19 +440,32 @@ export default function App() {
       }
 
       const nextState =
-        data.state === "starting" || data.state === "ready" || data.state === "error"
+        data.state === "starting" || data.state === "ready" || data.state === "degraded" || data.state === "error"
           ? data.state
-          : data.running
-          ? "ready"
           : "stopped";
       setBackendState(nextState);
 
       if (nextState === "starting") {
-        setControllerStatus(`Starting ${data.engine_label || data.engine || "engine"}…`);
+        setControllerStatus(
+          `Starting ${data.engine_label || data.engine || "engine"}…`
+        );
       } else if (nextState === "ready") {
-        setControllerStatus(`Ready: ${data.label || data.engine_label || data.mode || "controller"}`);
+        setControllerStatus(
+          `Ready: ${data.label || data.engine_label || data.mode || "controller"}`
+        );
+      } else if (nextState === "degraded") {
+        const failedPorts = Object.entries(data.ports || {})
+          .filter(([, open]) => !open)
+          .map(([port]) => port)
+          .join(", ");
+      
+        setControllerStatus(
+          `Backend connection problem${failedPorts ? `: port ${failedPorts}` : ""}`
+        );
       } else if (nextState === "error") {
-        setControllerStatus(`Error: ${data.last_error || "backend failed to start"}`);
+        setControllerStatus(
+          `Error: ${data.last_error || "backend failed"}`
+        );
       } else {
         setControllerStatus("Stopped");
       }
@@ -311,6 +501,8 @@ export default function App() {
   async function switchEngine(nextEngine: Engine) {
     if (isSwitchingEngine) return;
 
+    const wasRecording = isRecording;
+
     setIsSwitchingEngine(true);
     setBackendState("starting");
 
@@ -322,6 +514,15 @@ export default function App() {
         : "Helsinki-NLP";
 
     setControllerStatus(`Switching to ${label}...`);
+
+    // These socket closures are intentional. Disable automatic recovery first,
+    // otherwise the old backend can reconnect while it is being replaced.
+    keepDataSocketAliveRef.current = false;
+    keepTranslationSocketAliveRef.current = false;
+
+    stopDataReconnectTimer();
+    stopTranslationReconnectTimer();
+    stopTranslationHeartbeat();
 
     dataSocketRef.current?.close();
     dataSocketRef.current = null;
@@ -350,17 +551,29 @@ export default function App() {
 
       await waitForBackendReady();
 
-      if (isRecording) {
-        await connectToTranslationSocket();
+      if (wasRecording) {
+        keepDataSocketAliveRef.current = true;
+        keepTranslationSocketAliveRef.current = true;
+
+        await connectToTranslationSocketWithRetry();
         await connectToDataSocket();
       }
     } catch (error) {
       console.error(error);
+
       setControllerStatus(
         `Engine switch failed: ${
           error instanceof Error ? error.message : String(error)
         }`
       );
+
+      if (wasRecording) {
+        keepDataSocketAliveRef.current = true;
+        keepTranslationSocketAliveRef.current = true;
+
+        scheduleDataReconnect();
+        scheduleTranslationReconnect();
+      }
 
       await fetchControllerStatus();
     } finally {
@@ -369,7 +582,6 @@ export default function App() {
   }
 
   async function switchLanguageMode(mode: LanguageMode) {
-    if (mode === "auto") return;
     if (backendState !== "ready" || isSwitchingEngine || isSwitchingMode) return;
 
     setIsSwitchingMode(true);
@@ -381,6 +593,7 @@ export default function App() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ mode }),
       });
+
       const data = await response.json();
 
       if (!response.ok || data.error) {
@@ -389,14 +602,27 @@ export default function App() {
 
       setLanguageMode(mode);
 
+      // Some engines can apply the language change live.
+      // Others (especially Helsinki) may restart and return "starting".
       if (data.state === "starting") {
         setBackendState("starting");
 
         if (isRecording) {
+          // The restart is intentional, so pause automatic socket recovery
+          // before closing the old sockets.
+          keepDataSocketAliveRef.current = false;
+          keepTranslationSocketAliveRef.current = false;
+
+          stopDataReconnectTimer();
+          stopTranslationReconnectTimer();
+          stopTranslationHeartbeat();
+
           dataSocketRef.current?.close();
-          translationSocketRef.current?.close();
           dataSocketRef.current = null;
+
+          translationSocketRef.current?.close();
           translationSocketRef.current = null;
+
           setSttConnected(false);
           setTranslatorConnected(false);
         }
@@ -404,7 +630,10 @@ export default function App() {
         await waitForBackendReady();
 
         if (isRecording) {
-          await connectToTranslationSocket();
+          keepDataSocketAliveRef.current = true;
+          keepTranslationSocketAliveRef.current = true;
+
+          await connectToTranslationSocketWithRetry();
           await connectToDataSocket();
         }
       } else {
@@ -413,7 +642,21 @@ export default function App() {
       }
     } catch (error) {
       console.error(error);
-      setControllerStatus(`Failed to switch language: ${error instanceof Error ? error.message : String(error)}`);
+
+      setControllerStatus(
+        `Failed to switch language: ${
+          error instanceof Error ? error.message : String(error)
+        }`
+      );
+
+      if (isRecording) {
+        keepDataSocketAliveRef.current = true;
+        keepTranslationSocketAliveRef.current = true;
+
+        scheduleDataReconnect();
+        scheduleTranslationReconnect();
+      }
+
       await fetchControllerStatus();
     } finally {
       setIsSwitchingMode(false);
@@ -430,21 +673,75 @@ export default function App() {
     }
   }
 
+  function stopDataReconnectTimer() {
+    if (dataReconnectTimerRef.current !== null) {
+      window.clearTimeout(dataReconnectTimerRef.current);
+      dataReconnectTimerRef.current=null;
+    }
+  }
+
+  function scheduleDataReconnect() {
+    if (!keepDataSocketAliveRef.current) {
+      return;
+    }
+  
+    // Already waiting for a reconnect attempt.
+    if (dataReconnectTimerRef.current !== null) {
+      return;
+    }
+  
+    setSttConnected(false);
+    setControllerStatus("Reconnecting audio channel...");
+  
+    dataReconnectTimerRef.current = window.setTimeout(async () => {
+      dataReconnectTimerRef.current = null;
+
+      if (!keepDataSocketAliveRef.current) {
+        return;
+      }
+  
+      try {
+        await connectToDataSocket();
+  
+        console.log(
+          "[audio websocket] reconnected"
+        );
+      } catch (error) {
+        console.warn(
+          "[audio websocket] reconnect failed",
+          error
+        );
+  
+        scheduleDataReconnect();
+      }
+    }, DATA_RECONNECT_MS);
+  }
+
   function connectToDataSocket() {
+    const existing = dataSocketRef.current;
+  
+    if (existing?.readyState === WebSocket.OPEN) {
+      setSttConnected(true);
+      return Promise.resolve(existing);
+    }
+  
     return new Promise<WebSocket>((resolve, reject) => {
       const socket = new WebSocket(DATA_URL);
+  
       dataSocketRef.current = socket;
-
+  
       socket.onopen = () => {
+        console.log("[audio websocket] connected");
+  
         setSttConnected(true);
         resolve(socket);
       };
-
+  
       socket.onmessage = (event) => {
         try {
           const message = JSON.parse(event.data);
           const type = String(message.type || "").toLowerCase();
-
+  
           const sourceText =
             message.source_text ||
             message.source ||
@@ -455,11 +752,19 @@ export default function App() {
             message.finnish ||
             "";
 
-          if (type === "realtime" || type === "partial" || type === "interim") {
+          if (normalizeSpaces(sourceText)) {
+            setAsrSeen(true);
+          }
+  
+          if (
+            type === "realtime" ||
+            type === "partial" ||
+            type === "interim"
+          ) {
             setRealtimeText(sourceText || "");
             return;
           }
-
+  
           if (
             type === "fullsentence" ||
             type === "final" ||
@@ -469,50 +774,207 @@ export default function App() {
           ) {
             const text = normalizeSpaces(sourceText);
             if (!text) return;
-
+  
             transcriptRef.current = mergeSourceText(
               transcriptRef.current,
               text
             );
-
+  
             setTranscript(transcriptRef.current);
             setRealtimeText("");
             return;
           }
-
+  
           if (sourceText) {
             setRealtimeText(sourceText);
           }
         } catch {
           const text = normalizeSpaces(String(event.data || ""));
+  
           if (text) {
             setRealtimeText(text);
           }
         }
       };
-
+  
       socket.onerror = (error) => {
+        console.warn(
+          "[audio websocket] error",
+          error
+        );
+  
         setSttConnected(false);
+  
         reject(error);
       };
-
-      socket.onclose = () => setSttConnected(false);
+  
+      socket.onclose = () => {
+        console.warn(
+          "[audio websocket] disconnected"
+        );
+  
+        // Ignore a late close event from an old socket.
+        if (dataSocketRef.current !== socket) {
+          return;
+        }
+  
+        dataSocketRef.current = null;
+  
+        setSttConnected(false);
+  
+        scheduleDataReconnect();
+      };
     });
   }
 
+  function stopTranslationHeartbeat() {
+    if (translationHeartbeatTimerRef.current !== null) {
+      window.clearInterval(translationHeartbeatTimerRef.current);
+      translationHeartbeatTimerRef.current = null;
+    }
+  }
+  
+  function stopTranslationReconnectTimer() {
+    if (translationReconnectTimerRef.current !== null) {
+      window.clearTimeout(translationReconnectTimerRef.current);
+      translationReconnectTimerRef.current = null;
+    }
+  }
+  
+  function startTranslationHeartbeat(socket: WebSocket) {
+    stopTranslationHeartbeat();
+  
+    lastTranslationPongRef.current = Date.now();
+  
+    const heartbeat = () => {
+      // Ignore an old socket that has already been replaced.
+      if (translationSocketRef.current !== socket) {
+        return;
+      }
+  
+      if (socket.readyState !== WebSocket.OPEN) {
+        return;
+      }
+  
+      const timeSincePong =
+        Date.now() - lastTranslationPongRef.current;
+  
+      if (
+        timeSincePong >
+        TRANSLATION_HEARTBEAT_TIMEOUT_MS
+      ) {
+        console.warn(
+          "[translation websocket] heartbeat timeout"
+        );
+  
+        setTranslatorConnected(false);
+  
+        // onclose will trigger the reconnect.
+        socket.close();
+  
+        return;
+      }
+  
+      socket.send(
+        JSON.stringify({
+          type: "ping",
+          timestamp: Date.now(),
+        })
+      );
+    };
+  
+    // Send one immediately.
+    heartbeat();
+  
+    translationHeartbeatTimerRef.current =
+      window.setInterval(
+        heartbeat,
+        TRANSLATION_HEARTBEAT_MS
+      );
+  }
+
+  function scheduleTranslationReconnect() {
+    if (!keepTranslationSocketAliveRef.current) {
+      return;
+    }
+  
+    // Don't create multiple reconnect timers.
+    if (translationReconnectTimerRef.current !== null) {
+      return;
+    }
+  
+    setTranslatorConnected(false);
+    setControllerStatus("Reconnecting subtitle channel...");
+  
+    translationReconnectTimerRef.current =
+      window.setTimeout(async () => {
+        translationReconnectTimerRef.current = null;
+  
+        if (!keepTranslationSocketAliveRef.current) {
+          return;
+        }
+  
+        try {
+          await connectToTranslationSocket();
+  
+          console.log(
+            "[translation websocket] reconnected"
+          );
+        } catch (error) {
+          console.warn(
+            "[translation websocket] reconnect failed",
+            error
+          );
+  
+          // Try again.
+          scheduleTranslationReconnect();
+        }
+      }, TRANSLATION_RECONNECT_MS);
+  }
+
   function connectToTranslationSocket() {
+    const existing = translationSocketRef.current;
+
+    if (existing?.readyState === WebSocket.OPEN) {
+      setTranslatorConnected(true);
+      return Promise.resolve(existing);
+    }
+
     return new Promise<WebSocket>((resolve, reject) => {
       const socket = new WebSocket(TRANSLATION_URL);
       translationSocketRef.current = socket;
 
       socket.onopen = () => {
+        console.log("[translation websocket] connected");
+      
         setTranslatorConnected(true);
+      
+        lastTranslationPongRef.current = Date.now();
+      
+        startTranslationHeartbeat(socket);
+      
         resolve(socket);
       };
 
       socket.onmessage = (event) => {
         try {
           const message: TranslationMessage = JSON.parse(event.data);
+
+          if (message.type === "hello") {
+            console.log(
+              "[translation websocket] server handshake received"
+            );
+          
+            lastTranslationPongRef.current = Date.now();
+            setTranslatorConnected(true);
+            return;
+          }
+          
+          if (message.type === "pong") {
+            lastTranslationPongRef.current = Date.now();
+            setTranslatorConnected(true);
+            return;
+          }
 
           if (message.source_language) setSourceLanguage(normalizeLanguage(message.source_language));
           if (message.target_language) setTargetLanguage(normalizeLanguage(message.target_language));
@@ -527,6 +989,8 @@ export default function App() {
             "";
 
           if (sourceFromTranslation.trim()) {
+            setAsrSeen(true);
+
             transcriptRef.current = mergeSourceText(
               transcriptRef.current,
               sourceFromTranslation
@@ -594,11 +1058,33 @@ export default function App() {
       };
 
       socket.onerror = (error) => {
+        console.warn(
+          "[translation websocket] error",
+          error
+        );
+      
         setTranslatorConnected(false);
+      
         reject(error);
       };
 
-      socket.onclose = () => setTranslatorConnected(false);
+      socket.onclose = () => {
+        console.warn(
+          "[translation websocket] disconnected"
+        );
+
+        // Ignore a late close event from a socket that has already been replaced.
+        if (translationSocketRef.current !== socket) {
+          return;
+        }
+
+        translationSocketRef.current = null;
+
+        stopTranslationHeartbeat();
+        setTranslatorConnected(false);
+
+        scheduleTranslationReconnect();
+      };
     });
   }
 
@@ -699,6 +1185,9 @@ export default function App() {
       setLiveSubtitle("");
       setFinnishText("");
       setEnglishText("");
+      setAudioSignalSeen(false);
+      setAsrSeen(false);
+      lastAudioSignalCheckRef.current = 0;
       transcriptRef.current = "";
       translationRef.current = "";
       finnishTextRef.current = "";
@@ -710,18 +1199,60 @@ export default function App() {
         revealTimerRef.current = null;
       }
 
+      keepTranslationSocketAliveRef.current = true;
+      keepDataSocketAliveRef.current = true;
+
       setControllerStatus("Connecting subtitle channel...");
+
       await connectToTranslationSocketWithRetry();
       await connectToDataSocket();
+
       setControllerStatus(`Ready: ${engine === "gpt" ? "GPT" : engine === "qwen" ? "Qwen" : "Helsinki-NLP"} · ${languageMode}`);
 
       const audioContext = new AudioContext();
       const mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+
+      const audioTrack = mediaStream.getAudioTracks()[0];
+
+      if (!audioTrack) {
+        throw new Error("No microphone audio track was provided.");
+      }
+
+      setMicrophoneConnected(true);
+
+      audioTrack.onended = () => {
+        console.warn("[microphone] audio track ended");
+        setMicrophoneConnected(false);
+        setControllerStatus("Microphone disconnected");
+      };
+
       const input = audioContext.createMediaStreamSource(mediaStream);
       const mediaProcessor = audioContext.createScriptProcessor(1024, 1, 1);
 
       mediaProcessor.onaudioprocess = (event) => {
-        sendAudioChunk(event.inputBuffer.getChannelData(0), audioContext.sampleRate);
+        const audioData = event.inputBuffer.getChannelData(0);
+
+        // Preflight only: confirm that the browser is receiving a real audio
+        // signal. This is NOT VAD and does not change what we send to Whisper.
+        const now = performance.now();
+        if (now - lastAudioSignalCheckRef.current >= 200) {
+          lastAudioSignalCheckRef.current = now;
+
+          let sumSquares = 0;
+          for (let i = 0; i < audioData.length; i++) {
+            sumSquares += audioData[i] * audioData[i];
+          }
+
+          const rms = Math.sqrt(sumSquares / audioData.length);
+
+          // Sticky for the current recording session: once useful audio has
+          // been observed, keep the preflight check green.
+          if (rms > 0.002) {
+            setAudioSignalSeen(true);
+          }
+        }
+
+        sendAudioChunk(audioData, audioContext.sampleRate);
       };
 
       input.connect(mediaProcessor);
@@ -739,16 +1270,37 @@ export default function App() {
   }
 
   function stopRecording() {
+    // User intentionally pressed Stop.
+    // Neither socket should reconnect.
+    keepDataSocketAliveRef.current = false;
+    keepTranslationSocketAliveRef.current = false;
+
+    stopDataReconnectTimer();
+    stopTranslationReconnectTimer();
+    stopTranslationHeartbeat();
+  
     mediaProcessorRef.current?.disconnect();
     mediaProcessorRef.current = null;
+  
     audioContextRef.current?.close();
     audioContextRef.current = null;
-    mediaStreamRef.current?.getTracks().forEach((track) => track.stop());
+  
+    mediaStreamRef.current
+      ?.getTracks()
+      .forEach((track) => track.stop());
+  
     mediaStreamRef.current = null;
+  
     dataSocketRef.current?.close();
     dataSocketRef.current = null;
+  
     translationSocketRef.current?.close();
     translationSocketRef.current = null;
+  
+    setMicrophoneConnected(false);
+    setSttConnected(false);
+    setTranslatorConnected(false);
+
     setIsRecording(false);
   }
 
@@ -785,19 +1337,10 @@ export default function App() {
     }
   }
 
-  function updateUserScrollState() {
-    const panel = contentPanelRef.current;
-    if (!panel) return;
-
-    const nearBottom =
-      panel.scrollHeight - panel.scrollTop - panel.clientHeight < 80;
-
-    setAutoScroll(nearBottom);
-  }
 
   function handlePanelScroll() {
     if (!userScrollRef.current) return;
-    updateUserScrollState();
+    setAutoScroll(false);
   }
 
   function handleUserWheel(event: React.WheelEvent<HTMLDivElement>) {
@@ -805,8 +1348,6 @@ export default function App() {
 
     if (event.deltaY < 0) {
       setAutoScroll(false);
-    } else {
-      window.requestAnimationFrame(updateUserScrollState);
     }
 
     window.setTimeout(() => {
@@ -816,29 +1357,56 @@ export default function App() {
 
   function handleUserTouchStart() {
     userScrollRef.current = true;
+  
+    // Touch scrolling means the user wants manual control.
+    setAutoScroll(false);
   }
-
+  
   function handleUserTouchEnd() {
-    updateUserScrollState();
     window.setTimeout(() => {
       userScrollRef.current = false;
     }, 120);
   }
 
+  async function toggleReadingFullscreen() {
+    const panel = contentPanelRef.current;
+    if (!panel) return;
+
+    try {
+      if (document.fullscreenElement === panel) {
+        await document.exitFullscreen();
+        return;
+      }
+
+      if (document.fullscreenElement) {
+        await document.exitFullscreen();
+      }
+
+      await panel.requestFullscreen();
+    } catch (error) {
+      console.error("[fullscreen] failed", error);
+    }
+  }
+
   function jumpToLive() {
     const panel = contentPanelRef.current;
     if (!panel) return;
-    panel.scrollTop = panel.scrollHeight;
+
     setAutoScroll(true);
+
+    panel.scrollTo({
+      top: panel.scrollHeight,
+      behavior: "smooth",
+    });
   }
 
   const detectedSource =
     sourceLanguage ||
-    (languageMode === "fi-en" ? "fi" : languageMode === "en-fi" ? "en" : "fi");
+    (languageMode === "fi-en" ? "fi" : "en");
 
   const detectedTarget =
     targetLanguage ||
-    (languageMode === "fi-en" ? "en" : languageMode === "en-fi" ? "fi" : detectedSource === "fi" ? "en" : "fi");
+    (languageMode === "fi-en" ? "en" : "fi");
 
   const leftParts = useMemo(() => splitOldAndCurrent(finnishText, 3), [finnishText]);
   const rightParts = useMemo(() => splitOldAndCurrent(englishText, 3), [englishText]);
@@ -847,10 +1415,49 @@ export default function App() {
   const singleParts = useMemo(() => splitOldAndCurrent(translation, 3), [translation]);
 
   const statusText = isRecording
-    ? sttConnected && translatorConnected
+    ? !microphoneConnected
+      ? "MICROPHONE LOST"
+      : sttConnected && translatorConnected
       ? "LIVE"
       : "CONNECTING"
     : "STANDBY";
+
+  const backendPreflight =
+    backendState === "ready"
+      ? "✓"
+      : backendState === "starting"
+      ? "…"
+      : "✗";
+
+  const microphonePreflight = !isRecording
+    ? "—"
+    : microphoneConnected
+    ? "✓"
+    : "✗";
+
+  const audioSocketPreflight = !isRecording
+    ? "—"
+    : sttConnected
+    ? "✓"
+    : "✗";
+
+  const translationSocketPreflight = !isRecording
+    ? "—"
+    : translatorConnected
+    ? "✓"
+    : "✗";
+
+  const audioSignalPreflight = !isRecording
+    ? "—"
+    : audioSignalSeen
+    ? "✓"
+    : "…";
+
+  const asrPreflight = !isRecording
+    ? "—"
+    : asrSeen
+    ? "✓"
+    : "…";
 
   return (
     <main className="app-shell">
@@ -895,7 +1502,7 @@ export default function App() {
         <div className="engine-selector">
           <button
             className={engine === "gpt" ? "active" : ""}
-            disabled={isSwitchingEngine}
+            disabled={backendState !== "ready" || isSwitchingEngine || isSwitchingMode}
             onClick={() => switchEngine("gpt")}
           >
             GPT
@@ -903,7 +1510,7 @@ export default function App() {
 
           <button
             className={engine === "qwen" ? "active" : ""}
-            disabled={isSwitchingEngine}
+            disabled={backendState !== "ready" || isSwitchingEngine || isSwitchingMode}
             onClick={() => switchEngine("qwen")}
           >
             Qwen
@@ -911,7 +1518,7 @@ export default function App() {
 
           <button
             className={engine === "helsinki" ? "active" : ""}
-            disabled={isSwitchingEngine}
+            disabled={backendState !== "ready" || isSwitchingEngine || isSwitchingMode}
             onClick={() => switchEngine("helsinki")}
           >
             Helsinki-NLP
@@ -921,9 +1528,6 @@ export default function App() {
 
       <section className="control-strip">
         <div className="direction-selector">
-          <button className={languageMode === "auto" ? "active" : ""} disabled title="Auto mode will be enabled after live manual switching is validated">
-            AUTO FI ⇆ EN
-          </button>
           <button className={languageMode === "fi-en" ? "active" : ""} disabled={backendState !== "ready" || isSwitchingMode || isSwitchingEngine} onClick={() => switchLanguageMode("fi-en")}>
             FI → EN
           </button>
@@ -943,6 +1547,14 @@ export default function App() {
           {viewMode === "split" ? "▣ Split view" : "□ Single view"}
         </button>
 
+        <button
+          className="utility-button"
+          onClick={toggleReadingFullscreen}
+          title="Show only the translation panel"
+        >
+          ⛶ Full screen
+        </button>
+
         <button className="utility-button" onClick={copyAll}>⧉ Copy</button>
         <button className="utility-button" onClick={clearAll}>♲ Clear</button>
       </section>
@@ -955,6 +1567,29 @@ export default function App() {
         onTouchStart={handleUserTouchStart}
         onTouchEnd={handleUserTouchEnd}
       >
+        {isFullscreen && (
+          <button
+            onClick={toggleReadingFullscreen}
+            aria-label="Exit full screen"
+            title="Exit full screen"
+            style={{
+              position: "fixed",
+              top: "16px",
+              right: "16px",
+              zIndex: 1000,
+              padding: "10px 14px",
+              borderRadius: "8px",
+              border: "1px solid currentColor",
+              background: "rgba(20, 20, 20, 0.72)",
+              color: "white",
+              cursor: "pointer",
+              backdropFilter: "blur(8px)",
+            }}
+          >
+            ✕ Exit full screen
+          </button>
+        )}
+
         {viewMode === "split" ? (
           <>
             <div className="split-labels">
@@ -1001,6 +1636,9 @@ export default function App() {
 
       <footer className="status-footer">
         <span>{controllerStatus}</span>
+        <span>
+          Backend {backendPreflight} · Mic {microphonePreflight} · 8888 {audioSocketPreflight} · 8899 {translationSocketPreflight} · Audio {audioSignalPreflight} · ASR {asrPreflight}
+        </span>
         <span>Engine: {engine === "gpt" ? "GPT" : engine === "qwen" ? "Qwen" : "Helsinki-NLP"}</span>
       </footer>
     </main>
