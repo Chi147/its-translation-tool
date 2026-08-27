@@ -1,4 +1,8 @@
 import os
+import wave
+import csv
+import zipfile
+import atexit
 from openai import OpenAI
 from pydantic import BaseModel, Field
 
@@ -8,6 +12,7 @@ from pathlib import Path
 from datetime import datetime
 import numpy as np
 from faster_whisper import WhisperModel
+from faster_whisper.vad import VadOptions, get_speech_timestamps
 import json
 import urllib.request
 import asyncio
@@ -175,6 +180,10 @@ MIN_VISIBLE_COMMIT_WORDS = 0
 BOUNDARY_CONFIRM_SILENCE_SEC = 0.70
 MAX_FINAL_PREFIX_RETRIES = 1
 
+# Keep growing subtitles smooth: non-final stable commits expose at most
+# this many NEW lexical words at once. Final flushes are not capped.
+MAX_VISIBLE_WORDS_PER_COMMIT = 6
+
 # These are different concepts:
 # - CONSUME_LOOKAHEAD_WORDS protects against consuming unstable ASR tails.
 # - QWEN_LOOKAHEAD_WORDS is extra Finnish context shown to Qwen, but not translated.
@@ -182,13 +191,79 @@ CONSUME_LOOKAHEAD_WORDS = 1
 QWEN_LOOKAHEAD_WORDS = 0
 
 RECENT_AUDIO_SEC = 0.75
-MIN_RECENT_AUDIO_RMS = 0.008
+
+# =========================
+# Secondary speech validation (Silero VAD)
+# =========================
+# RMS is still the cheap first-stage gate. Silero only runs when RMS says
+# there may be speech. It checks a short recent window and does NOT trim or
+# modify the 5 s audio window that Whisper receives.
+SILERO_CHECK_SEC = 1.0
+SILERO_VAD_THRESHOLD = 0.50
+SILERO_MIN_SPEECH_DURATION_MS = 100
+SILERO_MIN_TOTAL_SPEECH_MS = 120
+SILERO_MIN_SILENCE_DURATION_MS = 100
+SILERO_SPEECH_PAD_MS = 0
+
+# Reject a Whisper segment only when BOTH of these indicate no reliable speech.
+# These mirror Whisper/faster-whisper's usual conservative no-speech logic.
+ASR_NO_SPEECH_PROB_THRESHOLD = 0.60
+ASR_LOW_LOGPROB_THRESHOLD = -1.00
+
+# Known silence-hallucination phrases get one extra guard: if Silero found only
+# a tiny amount of speech-like audio, do not commit them.
+KNOWN_HALLUCINATION_MIN_SPEECH_MS = 250
+
+# =========================
+# Adaptive audio activity gate
+# =========================
+# This gate decides when it is worth asking Whisper to process the current
+# rolling window. It does NOT modify, denoise, trim, or VAD-filter the audio.
+# Whisper still receives the original audio_window unchanged.
+NOISE_FRAME_MS = 50
+NOISE_PERCENTILE = 20
+
+# Background-noise tracking.
+# Falling noise levels are learned relatively quickly.
+# Rising levels are learned slowly, especially while speech is active, so
+# the speaker's voice does not get absorbed into the estimated noise floor.
+NOISE_SMOOTH_DOWN = 0.25
+NOISE_SMOOTH_UP_IDLE = 0.08
+NOISE_SMOOTH_UP_SPEECH = 0.01
+
+# Initial automatic sensitivity.
+# Start requires a clearer rise above background.
+# Continue is deliberately easier so quiet syllables/endings are preserved.
+SPEECH_START_NOISE_RATIO = 1.40
+SPEECH_CONTINUE_NOISE_RATIO = 1.20
+
+# Absolute safety floors for extremely quiet inputs.
+MIN_SPEECH_START_RMS = 0.0045
+MIN_SPEECH_CONTINUE_RMS = 0.0035
+
+# Once speech is active, tolerate a short drop below the continuation
+# threshold before treating it as silence.
+SPEECH_RELEASE_SEC = 0.35
+
 STARTUP_GREETING_GUARD_SEC = 10.0
 
 ASR_COMMIT_DELAY_SEC = 0.8
 ASR_UNSTABLE_TAIL_WORDS = 1
 ASR_OVERLAP_MAX_WORDS = 8
 FINAL_SILENCE_FLUSH_SEC = 1.2
+
+# Force the pending utterance to final translation when the Finnish source
+# has stopped changing, even if music/background audio keeps the RMS gate active.
+SOURCE_IDLE_FINALIZE_SEC = 1.5
+
+# Do not cut a real continuing sentence after only 1.5 s just because
+# Whisper has not committed a new word yet.
+SOURCE_IDLE_WHILE_SPEECH_SEC = 3.0
+
+# Suppress common Whisper phantom endings only after an idle gap.
+HALLUCINATION_TAIL_IDLE_SEC = 1.5
+HALLUCINATION_NAME_IDLE_SEC = 2.5
+
 COMMIT_TIMESTAMP_TOLERANCE_SEC = 0.03
 
 # Automatic session glossary.
@@ -215,7 +290,163 @@ RUN_LOG_PATH = RUN_DIR / "translation_session_log.txt"
 RUN_EVENTS_PATH = RUN_DIR / "events.jsonl"
 RUN_METADATA_PATH = RUN_DIR / "run_metadata.json"
 RUN_NOTES_PATH = RUN_DIR / "notes.md"
+
+AUDIO_RECORDING_PATH = RUN_DIR / "browser_audio_16khz.wav"
+AUDIO_GATE_CSV_PATH = RUN_DIR / "audio_gate.csv"
+RUN_BUNDLE_PATH = TEST_RUNS_ROOT / f"{RUN_NAME}.zip"
+
 RUN_LOG_LOCK = threading.Lock()
+AUDIO_RECORDING_LOCK = threading.RLock()
+AUDIO_GATE_LOG_LOCK = threading.Lock()
+
+audio_wave_writer = None
+test_recording_finalized = False
+
+
+def init_audio_recording():
+    global audio_wave_writer
+
+    with AUDIO_RECORDING_LOCK:
+        if audio_wave_writer is not None:
+            return
+
+        RUN_DIR.mkdir(parents=True, exist_ok=True)
+
+        audio_wave_writer = wave.open(str(AUDIO_RECORDING_PATH), "wb")
+        audio_wave_writer.setnchannels(1)
+        audio_wave_writer.setsampwidth(2)
+        audio_wave_writer.setframerate(16000)
+
+        print(f"[audio recording] {AUDIO_RECORDING_PATH}", flush=True)
+
+
+def append_audio_recording(chunk_bytes: bytes):
+    """
+    Write audio in a crash-tolerant way.
+
+    writeframes() updates the WAV data length, and flushing the underlying file
+    makes the recording visible on disk while the backend is still running.
+    """
+    if not chunk_bytes:
+        return
+
+    with AUDIO_RECORDING_LOCK:
+        if test_recording_finalized:
+            return
+
+        if audio_wave_writer is None:
+            init_audio_recording()
+
+        audio_wave_writer.writeframes(chunk_bytes)
+
+        underlying_file = getattr(audio_wave_writer, "_file", None)
+        if underlying_file is not None and hasattr(underlying_file, "flush"):
+            underlying_file.flush()
+
+
+def close_audio_recording():
+    global audio_wave_writer
+
+    with AUDIO_RECORDING_LOCK:
+        if audio_wave_writer is None:
+            return
+
+        try:
+            audio_wave_writer.close()
+        finally:
+            audio_wave_writer = None
+
+        print(f"[audio recording closed] {AUDIO_RECORDING_PATH}", flush=True)
+
+
+def init_audio_gate_log():
+    RUN_DIR.mkdir(parents=True, exist_ok=True)
+
+    with AUDIO_GATE_LOG_LOCK:
+        with AUDIO_GATE_CSV_PATH.open("w", encoding="utf-8", newline="") as f:
+            writer = csv.writer(f)
+            writer.writerow([
+                "wall_time",
+                "audio_time_s",
+                "recent_rms",
+                "window_rms",
+                "noise_floor_rms",
+                "speech_start_threshold",
+                "speech_continue_threshold",
+                "speech_active_before",
+                "above_threshold",
+            ])
+
+    print(f"[audio gate log] {AUDIO_GATE_CSV_PATH}", flush=True)
+
+
+def append_audio_gate_log(
+    *,
+    audio_time_s: float,
+    recent_rms: float,
+    window_rms: float,
+    noise_floor_rms: float,
+    speech_start_threshold: float,
+    speech_continue_threshold: float,
+    speech_active_before: bool,
+    above_threshold: bool,
+):
+    with AUDIO_GATE_LOG_LOCK:
+        with AUDIO_GATE_CSV_PATH.open("a", encoding="utf-8", newline="") as f:
+            writer = csv.writer(f)
+            writer.writerow([
+                datetime.now().isoformat(timespec="milliseconds"),
+                f"{audio_time_s:.3f}",
+                f"{recent_rms:.8f}",
+                f"{window_rms:.8f}",
+                f"{noise_floor_rms:.8f}",
+                f"{speech_start_threshold:.8f}",
+                f"{speech_continue_threshold:.8f}",
+                int(speech_active_before),
+                int(above_threshold),
+            ])
+
+
+def create_test_bundle():
+    RUN_DIR.mkdir(parents=True, exist_ok=True)
+    TEST_RUNS_ROOT.mkdir(parents=True, exist_ok=True)
+
+    try:
+        with zipfile.ZipFile(
+            RUN_BUNDLE_PATH,
+            "w",
+            compression=zipfile.ZIP_DEFLATED,
+        ) as bundle:
+            for path in sorted(RUN_DIR.rglob("*")):
+                if path.is_file():
+                    bundle.write(path, arcname=path.relative_to(RUN_DIR))
+
+        print(f"[test bundle ready] {RUN_BUNDLE_PATH}", flush=True)
+    except Exception as exc:
+        print(f"[test bundle error] {type(exc).__name__}: {exc}", flush=True)
+
+
+def finalize_test_recording(reason: str):
+    """
+    Finalize the current test exactly once.
+
+    In normal browser use, pressing Stop closes the 8888 WebSocket, which calls
+    this function. Ctrl+C remains a fallback.
+    """
+    global test_recording_finalized
+
+    with AUDIO_RECORDING_LOCK:
+        if test_recording_finalized:
+            return
+
+        test_recording_finalized = True
+
+    print(f"[test recording finalizing] reason={reason}", flush=True)
+    close_audio_recording()
+    create_test_bundle()
+
+
+atexit.register(close_audio_recording)
 
 
 def now_str() -> str:
@@ -224,6 +455,9 @@ def now_str() -> str:
 
 def init_test_run_folder():
     RUN_DIR.mkdir(parents=True, exist_ok=True)
+
+    init_audio_recording()
+    init_audio_gate_log()
 
     metadata = {
         "started_at": datetime.now().isoformat(timespec="seconds"),
@@ -236,6 +470,14 @@ def init_test_run_folder():
         "step_sec": STEP_SEC,
         "window_sec": WINDOW_SEC,
         "safety_delay_sec": SAFETY_DELAY,
+        "adaptive_audio_gate": True,
+        "noise_frame_ms": NOISE_FRAME_MS,
+        "noise_percentile": NOISE_PERCENTILE,
+        "speech_start_noise_ratio": SPEECH_START_NOISE_RATIO,
+        "speech_continue_noise_ratio": SPEECH_CONTINUE_NOISE_RATIO,
+        "min_speech_start_rms": MIN_SPEECH_START_RMS,
+        "min_speech_continue_rms": MIN_SPEECH_CONTINUE_RMS,
+        "speech_release_sec": SPEECH_RELEASE_SEC,
         "asr_commit_delay_sec": ASR_COMMIT_DELAY_SEC,
         "asr_unstable_tail_words": ASR_UNSTABLE_TAIL_WORDS,
         "translation_unit": "growing_source_period_one_shot_final_plus_immediate_common_prefix",
@@ -250,6 +492,9 @@ def init_test_run_folder():
         "domain_glossary_dir": str(GLOSSARY_DIR),
         "domain_glossary_min_score": DOMAIN_GLOSSARY_MIN_SCORE,
         "domain_glossary_max_active": DOMAIN_GLOSSARY_MAX_ACTIVE,
+        "audio_recording_path": str(AUDIO_RECORDING_PATH),
+        "audio_gate_csv_path": str(AUDIO_GATE_CSV_PATH),
+        "run_bundle_path": str(RUN_BUNDLE_PATH),
     }
 
     RUN_METADATA_PATH.write_text(
@@ -313,6 +558,48 @@ def audio_rms(audio: np.ndarray) -> float:
         return 0.0
 
     return float(np.sqrt(np.mean(np.square(audio))))
+
+
+def estimate_noise_floor(
+    audio: np.ndarray,
+    sample_rate: int = 16000,
+) -> float:
+    """
+    Estimate the current background level from the quieter short frames in the
+    rolling audio window.
+
+    Important:
+    - this is only a measurement;
+    - it does not modify or remove any audio;
+    - Whisper still receives the original audio window unchanged.
+    """
+    if audio.size == 0:
+        return 0.0
+
+    frame_samples = max(
+        1,
+        int(sample_rate * NOISE_FRAME_MS / 1000),
+    )
+
+    if len(audio) < frame_samples:
+        return audio_rms(audio)
+
+    usable_samples = (len(audio) // frame_samples) * frame_samples
+    frames = audio[-usable_samples:].reshape(-1, frame_samples)
+
+    frame_rms = np.sqrt(
+        np.mean(
+            np.square(frames),
+            axis=1,
+        )
+    )
+
+    return float(
+        np.percentile(
+            frame_rms,
+            NOISE_PERCENTILE,
+        )
+    )
 
 
 def normalize_text_for_filter(text: str) -> str:
@@ -924,6 +1211,62 @@ def is_end_hallucination(text: str) -> bool:
     return clean in end_phrases
 
 
+def strip_known_hallucination_tail(
+    words: list[dict],
+    source_idle_age: float | None,
+) -> list[dict]:
+    """
+    Remove common Whisper phantom phrases only when they occur at the END
+    of a rolling window after the real source has been idle.
+
+    Legitimate words before the phantom suffix remain untouched.
+    """
+    if not words or source_idle_age is None:
+        return words
+
+    normalized = [normalize_word(item.get("word", "")) for item in words]
+
+    common_tails = [
+        ("kiitos", "kun", "katsoit", "videon"),
+        ("kiitos", "kun", "katsoitte", "videon"),
+        ("kiitos", "kun", "katsoit"),
+        ("kiitos", "kun", "katsoitte"),
+        ("kiitos", "katsoit"),
+        ("kiitos", "kun"),
+        ("tervetuloa", "mukaan"),
+        ("kiitos",),
+    ]
+
+    if source_idle_age >= HALLUCINATION_TAIL_IDLE_SEC:
+        for tail in common_tails:
+            n = len(tail)
+            if len(normalized) >= n and tuple(normalized[-n:]) == tail:
+                dropped = detokenize(
+                    [item.get("word", "") for item in words[-n:]]
+                )
+                print(
+                    "[ASR_HALLUCINATION_TAIL_DROP] "
+                    f"idle={source_idle_age:.2f}s text={dropped}",
+                    flush=True,
+                )
+                return words[:-n]
+
+    # Heikki can be a real name, so only suppress it after a longer idle gap.
+    if (
+        source_idle_age >= HALLUCINATION_NAME_IDLE_SEC
+        and normalized
+        and normalized[-1] == "heikki"
+    ):
+        print(
+            "[ASR_HALLUCINATION_TAIL_DROP] "
+            f"idle={source_idle_age:.2f}s text={words[-1].get('word', '')}",
+            flush=True,
+        )
+        return words[:-1]
+
+    return words
+
+
 def looks_like_asr_fragment(word: str) -> bool:
     """
     Avoid ending a micro subtitle on common partial-word fragments.
@@ -971,9 +1314,12 @@ def decode_and_resample(audio_data, original_sample_rate, target_sample_rate):
 def append_browser_audio_chunk(chunk_bytes: bytes):
     """
     Browser sends 16-bit PCM mono audio.
-    Store it as float32 in a rolling buffer for Faster-Whisper.
+    Record the same 16 kHz PCM stream used by Faster-Whisper, then store it as
+    float32 in the rolling processing buffer.
     """
     global total_samples_seen
+
+    append_audio_recording(chunk_bytes)
 
     audio_int16 = np.frombuffer(chunk_bytes, dtype=np.int16)
 
@@ -1018,7 +1364,14 @@ async def browser_data_handler(websocket):
             append_browser_audio_chunk(chunk)
 
     except websockets.exceptions.ConnectionClosed:
+        pass
+
+    finally:
         print("[browser audio] Data client disconnected", flush=True)
+
+        # The UI Stop button closes the 8888 socket. Use that as the normal
+        # end-of-test signal so the WAV and ZIP are finalized immediately.
+        finalize_test_recording("browser_audio_disconnected")
 
 
 async def browser_control_handler(websocket):
@@ -1101,6 +1454,43 @@ def is_repetition_hallucination(text: str) -> bool:
     return False
 
 
+def detect_recent_human_speech(audio: np.ndarray):
+    """
+    Use faster-whisper's bundled Silero VAD only as a speech PRESENCE check.
+
+    The audio passed to Whisper remains the original unmodified rolling window.
+    Returns:
+        (has_speech, total_speech_ms, speech_chunks)
+    """
+    if audio is None or len(audio) == 0:
+        return False, 0.0, []
+
+    options = VadOptions(
+        threshold=SILERO_VAD_THRESHOLD,
+        min_speech_duration_ms=SILERO_MIN_SPEECH_DURATION_MS,
+        min_silence_duration_ms=SILERO_MIN_SILENCE_DURATION_MS,
+        speech_pad_ms=SILERO_SPEECH_PAD_MS,
+    )
+
+    chunks = get_speech_timestamps(
+        audio.astype(np.float32),
+        options,
+        sampling_rate=16000,
+    )
+
+    speech_samples = sum(
+        max(0, int(chunk["end"]) - int(chunk["start"]))
+        for chunk in chunks
+    )
+    speech_ms = speech_samples * 1000.0 / 16000.0
+
+    return (
+        speech_ms >= SILERO_MIN_TOTAL_SPEECH_MS,
+        speech_ms,
+        chunks,
+    )
+
+
 def transcribe_window(model, audio_window: np.ndarray):
     """
     Return both raw text and timestamped words from this audio window.
@@ -1121,6 +1511,28 @@ def transcribe_window(model, audio_window: np.ndarray):
     timestamped_words = []
 
     for segment in segments:
+        no_speech_prob = float(
+            getattr(segment, "no_speech_prob", 0.0) or 0.0
+        )
+        avg_logprob = float(
+            getattr(segment, "avg_logprob", 0.0) or 0.0
+        )
+
+        reject_segment = (
+            no_speech_prob > ASR_NO_SPEECH_PROB_THRESHOLD
+            and avg_logprob < ASR_LOW_LOGPROB_THRESHOLD
+        )
+
+        if reject_segment:
+            print(
+                "[ASR_SEGMENT_REJECT] "
+                f"no_speech_prob={no_speech_prob:.3f} "
+                f"avg_logprob={avg_logprob:.3f} "
+                f"text={segment.text.strip()}",
+                flush=True,
+            )
+            continue
+
         text = segment.text.strip()
         if text:
             raw_parts.append(text)
@@ -1461,6 +1873,34 @@ def tokenize_english(text: str) -> list[str]:
     return re.findall(r"\w+(?:['’-]\w+)*|[^\w\s]", (text or "").strip(), flags=re.UNICODE)
 
 
+def tokenize_english_with_spans(text: str):
+    source = text or ""
+    matches = list(
+        re.finditer(
+            r"\w+(?:['’-]\w+)*|[^\w\s]",
+            source,
+            flags=re.UNICODE,
+        )
+    )
+    tokens = [match.group(0) for match in matches]
+    spans = [(match.start(), match.end()) for match in matches]
+    return tokens, spans
+
+
+def exact_token_slice(
+    source_text: str,
+    token_spans,
+    start_token: int,
+    end_token: int,
+) -> str:
+    if end_token <= start_token or not token_spans:
+        return ""
+
+    start_char = 0 if start_token == 0 else token_spans[start_token - 1][1]
+    end_char = token_spans[end_token - 1][1]
+    return source_text[start_char:end_char]
+
+
 def repair_english_spacing(text: str) -> str:
     """Normalize whitespace without changing apostrophes or quote contents."""
     text = (text or "").strip()
@@ -1521,6 +1961,24 @@ def normalize_english_text(text: str) -> str:
     text = re.sub(r"\s*([.,!?;:])\s*", r"\1", text)
     text = re.sub(r"\s*(['\"])\s*", r"\1", text)
     return re.sub(r"\s+", " ", text).strip()
+
+
+def fix_sentence_capitalization(text: str) -> str:
+    if not text:
+        return text
+
+    chars = list(text)
+    capitalize_next = True
+
+    for i, ch in enumerate(chars):
+        if capitalize_next and ch.isalpha():
+            chars[i] = ch.upper()
+            capitalize_next = False
+
+        if ch in ".!?":
+            capitalize_next = True
+
+    return "".join(chars)
 
 
 def candidate_preserves_visible_prefix(
@@ -1636,7 +2094,9 @@ Requirements:
                 "provider": "openai",
             }
 
-        translation = sanitize_qwen_translation(parsed.translation)
+        translation = fix_sentence_capitalization(
+            (parsed.translation or "").strip()
+        )
 
         if not translation:
             return {
@@ -1800,13 +2260,16 @@ def is_compatible_start(previous: str, current: str) -> bool:
     return False
 
 
-def should_hold_turn_start(raw_text: str, recent_rms: float, state: dict) -> bool:
+def should_hold_turn_start(raw_text: str, state: dict) -> bool:
+    """
+    Require a new utterance start to appear consistently in two Whisper passes.
+
+    Audio activity has already been approved by the adaptive gate before this
+    function runs, so there is intentionally no second RMS threshold here.
+    """
     clean = normalize_text_for_filter(raw_text)
 
     if not clean:
-        return True
-
-    if recent_rms < MIN_RECENT_AUDIO_RMS:
         return True
 
     previous = state.get("last_norm", "")
@@ -1885,6 +2348,11 @@ def live_processing_loop(model):
     silence_started_at = None
     last_processed_sample_count = -1
     last_audio_time_seen = 0.0
+    last_source_commit_audio_time = None
+
+    # Adaptive audio-gate state.
+    noise_floor_rms = None
+    speech_active = False
 
     # Source cursor for the current growing utterance.
     utterance_start_index = 0
@@ -1900,6 +2368,7 @@ def live_processing_loop(model):
     # Hidden candidate and append-only visible prefix.
     candidate_history: deque[list[str]] = deque(maxlen=STABILITY_HISTORY)
     visible_tokens: list[str] = []
+    visible_english_exact = ""
     latest_candidate_tokens: list[str] = []
     first_visible_audio_time = None
     final_prefix_retry_count = 0
@@ -1923,13 +2392,15 @@ def live_processing_loop(model):
         return None
 
     def visible_text() -> str:
-        return detokenize_english(visible_tokens)
+        return visible_english_exact
 
     def reset_for_next_utterance(consumed_source_words: int):
         nonlocal utterance_start_index, utterance_open_audio_time
         nonlocal utterance_version, last_submitted_version, last_submitted_word_count
+        nonlocal last_source_commit_audio_time
         nonlocal pending_final_requested, candidate_history, visible_tokens
-        nonlocal latest_candidate_tokens, first_visible_audio_time, final_prefix_retry_count
+        nonlocal visible_english_exact, latest_candidate_tokens
+        nonlocal first_visible_audio_time, final_prefix_retry_count
         nonlocal provisional_boundary_end, provisional_boundary_audio_time
 
         utterance_start_index += consumed_source_words
@@ -1938,10 +2409,12 @@ def live_processing_loop(model):
         last_submitted_version = 0
         last_submitted_word_count = 0
         pending_final_requested = False
+        last_source_commit_audio_time = None
         provisional_boundary_end = None
         provisional_boundary_audio_time = None
         candidate_history.clear()
         visible_tokens = []
+        visible_english_exact = ""
         latest_candidate_tokens = []
         first_visible_audio_time = None
         final_prefix_retry_count = 0
@@ -2062,15 +2535,22 @@ def live_processing_loop(model):
         print("[GROWING_SOURCE]", source_fi)
         return True
 
-    def commit_stable_prefix(candidate_tokens: list[str], final_source: bool, result: dict):
+    def commit_stable_prefix(
+        candidate_text: str,
+        candidate_tokens: list[str],
+        candidate_spans,
+        final_source: bool,
+        result: dict,
+    ):
         nonlocal latest_candidate_tokens, first_visible_audio_time
-        nonlocal visible_tokens, candidate_history, translation_history
+        nonlocal visible_tokens, visible_english_exact
+        nonlocal candidate_history, translation_history
         nonlocal pending_final_requested
 
-        if visible_tokens and not candidate_preserves_visible_prefix(visible_tokens, candidate_tokens):
+        if visible_english_exact and not candidate_text.startswith(visible_english_exact):
             nonlocal final_prefix_retry_count
             visible_now = visible_text()
-            candidate_now = detokenize_english(candidate_tokens)
+            candidate_now = candidate_text
             print("[PREFIX_CONFLICT_CURRENT_VISIBLE]")
             append_test_log(
                 "PREFIX_CONFLICT",
@@ -2089,6 +2569,7 @@ def live_processing_loop(model):
                 final_fi = result["source_fi"]
                 final_en = candidate_now
                 visible_tokens = list(candidate_tokens)
+                visible_english_exact = candidate_now
                 if first_visible_audio_time is None:
                     first_visible_audio_time = last_audio_time_seen
                 send_subtitles_to_ui(final_en)
@@ -2149,11 +2630,35 @@ def live_processing_loop(model):
             commit_upto = visible_count
             proposed_new = []
 
+        # Smooth growing output: cap ONLY non-final commits to a small number
+        # of new lexical words. Final flushes remain uncapped.
+        if not final_source and commit_upto > visible_count:
+            lexical_seen = 0
+            capped_upto = visible_count
+
+            for token_index in range(visible_count, commit_upto):
+                if re.search(r"\w", candidate_tokens[token_index]):
+                    if lexical_seen >= MAX_VISIBLE_WORDS_PER_COMMIT:
+                        break
+                    lexical_seen += 1
+
+                capped_upto = token_index + 1
+
+            commit_upto = capped_upto
+
         if commit_upto > visible_count:
             new_tokens = candidate_tokens[visible_count:commit_upto]
+
+            appended = exact_token_slice(
+                candidate_text,
+                candidate_spans,
+                visible_count,
+                commit_upto,
+            )
+
             visible_tokens.extend(new_tokens)
-            appended = detokenize_english(new_tokens)
-            full_visible = visible_text()
+            visible_english_exact += appended
+            full_visible = visible_english_exact
 
             if first_visible_audio_time is None:
                 first_visible_audio_time = last_audio_time_seen
@@ -2169,14 +2674,14 @@ def live_processing_loop(model):
                 final_source=final_source,
                 appended_en=appended,
                 visible_en=full_visible,
-                candidate_en=detokenize_english(candidate_tokens),
+                candidate_en=candidate_text,
                 committed_token_count=len(visible_tokens),
                 source_age=f"{result.get('source_age', 0.0):.2f}",
                 qwen_wall_time=f"{result.get('qwen_wall_time', 0.0):.2f}",
             )
 
         if final_source:
-            final_en = detokenize_english(candidate_tokens)
+            final_en = candidate_text
             final_fi = result["source_fi"]
             send_bilinguala_to_ui(final_fi, final_en)
             append_test_log(
@@ -2246,18 +2751,21 @@ def live_processing_loop(model):
             submit_latest_snapshot("after_empty_result", force_final=result.get("final_source", False))
             return
 
-        tokens = tokenize_english(translation)
+        tokens, token_spans = tokenize_english_with_spans(translation)
         requested_visible_text = result.get("visible_english", "")
-        if requested_visible_text:
-            visible_norm = normalize_english_text(requested_visible_text)
-            candidate_norm = normalize_english_text(translation)
-            if not (candidate_norm == visible_norm or candidate_norm.startswith(visible_norm)):
-                print("[DISCARD_PREFIX_CONFLICT]")
-                if result.get("final_source"):
-                    pending_final_requested = False
-                # Let commit_stable_prefix apply the bounded final-conflict policy.
-                commit_stable_prefix(tokens, result.get("final_source", False), result)
-                return
+        if requested_visible_text and not translation.startswith(requested_visible_text):
+            print("[DISCARD_PREFIX_CONFLICT]")
+            if result.get("final_source"):
+                pending_final_requested = False
+            # Let commit_stable_prefix apply the bounded final-conflict policy.
+            commit_stable_prefix(
+                translation,
+                tokens,
+                token_spans,
+                result.get("final_source", False),
+                result,
+            )
+            return
 
         # Ignore stale non-final snapshots only when a final sentence is now ready.
         current_words = current_source_words()
@@ -2266,7 +2774,13 @@ def live_processing_loop(model):
             submit_latest_snapshot("final_after_stale_nonfinal", force_final=True)
             return
 
-        commit_stable_prefix(tokens, result.get("final_source", False), result)
+        commit_stable_prefix(
+            translation,
+            tokens,
+            token_spans,
+            result.get("final_source", False),
+            result,
+        )
 
     print("\n[start GROWING-SOURCE hidden-revision test]")
     print(
@@ -2274,6 +2788,79 @@ def live_processing_loop(model):
         f"Translating {SOURCE_LANGUAGE_NAME} → {TARGET_LANGUAGE_NAME}. "
         f"Press Ctrl+C to stop.\n"
     )
+
+    def maybe_force_source_idle_final(
+        current_audio_time: float,
+        silero_currently_has_speech: bool,
+    ) -> bool:
+        nonlocal last_committed_end_time
+        nonlocal pending_final_requested
+
+        if (
+            not current_source_words()
+            or last_source_commit_audio_time is None
+            or is_translation_busy()
+            or pending_final_requested
+        ):
+            return False
+
+        source_idle_age = current_audio_time - last_source_commit_audio_time
+
+        required_idle = (
+            SOURCE_IDLE_WHILE_SPEECH_SEC
+            if silero_currently_has_speech
+            else SOURCE_IDLE_FINALIZE_SEC
+        )
+
+        if source_idle_age < required_idle:
+            return False
+
+        print(
+            "[SOURCE_IDLE_FINAL_FLUSH] "
+            f"idle={source_idle_age:.2f}s "
+            f"silero_speech={silero_currently_has_speech} "
+            f"pending_fi={current_source_text()}",
+            flush=True,
+        )
+
+        # last_words has already passed the hallucination-tail filter.
+        if last_words:
+            tail_words, last_committed_end_time = commit_ready_asr_words(
+                words=last_words,
+                window_start_time=last_window_start_time,
+                current_audio_time=current_audio_time,
+                last_committed_end_time=last_committed_end_time,
+                committed_words=committed_words,
+                force_final=True,
+            )
+
+            if tail_words:
+                print(
+                    "[ASR_SOURCE_IDLE_TAIL_FLUSH]",
+                    detokenize(tail_words),
+                    flush=True,
+                )
+                append_test_log(
+                    "ASR_SOURCE_IDLE_TAIL_FLUSH",
+                    new_fi=detokenize(tail_words),
+                    full_committed=detokenize(committed_words),
+                    pending_fi=current_source_text(),
+                    current_audio_time=f"{current_audio_time:.2f}",
+                )
+
+        append_test_log(
+            "SOURCE_IDLE_FINAL_FLUSH",
+            idle_sec=f"{source_idle_age:.2f}",
+            silero_speech=silero_currently_has_speech,
+            pending_fi=current_source_text(),
+            current_audio_time=f"{current_audio_time:.2f}",
+        )
+
+        submit_latest_snapshot(
+            "source_idle_final_flush",
+            force_final=True,
+        )
+        return True
 
     while True:
         time.sleep(STEP_SEC)
@@ -2289,6 +2876,9 @@ def live_processing_loop(model):
             silence_started_at = None
             last_processed_sample_count = -1
             last_audio_time_seen = 0.0
+            last_source_commit_audio_time = None
+            noise_floor_rms = None
+            speech_active = False
             utterance_start_index = 0
             utterance_open_audio_time = None
             utterance_version = 0
@@ -2300,6 +2890,7 @@ def live_processing_loop(model):
             provisional_boundary_audio_time = None
             candidate_history.clear()
             visible_tokens = []
+            visible_english_exact = ""
             latest_candidate_tokens = []
             first_visible_audio_time = None
             final_prefix_retry_count = 0
@@ -2319,6 +2910,8 @@ def live_processing_loop(model):
                 break
             apply_translation_result(result)
 
+        # Keep non-final growing translation moving. Final source-idle
+        # decisions are made only AFTER the newest audio has been inspected.
         if current_source_words() and not is_translation_busy():
             submit_latest_snapshot("idle_drain")
 
@@ -2339,41 +2932,173 @@ def live_processing_loop(model):
 
         audio_window = audio_buffer[-int(WINDOW_SEC * 16000):]
         recent_audio = audio_buffer[-int(RECENT_AUDIO_SEC * 16000):]
+
         recent_rms = audio_rms(recent_audio)
         window_rms = audio_rms(audio_window)
-        print(f"[AUDIO_RMS] recent={recent_rms:.5f} window={window_rms:.5f}")
 
-        if recent_rms < MIN_RECENT_AUDIO_RMS:
+        # ---------------------------------------------------------
+        # ADAPTIVE ROOM-NOISE ESTIMATION
+        # ---------------------------------------------------------
+        # Use the quieter short frames in the existing rolling window as the
+        # background estimate. This measurement never changes the audio itself.
+        noise_candidate = estimate_noise_floor(audio_window)
+
+        if noise_floor_rms is None:
+            noise_floor_rms = noise_candidate
+        else:
+            if noise_candidate < noise_floor_rms:
+                # Room became quieter: follow it reasonably quickly.
+                alpha = NOISE_SMOOTH_DOWN
+            elif speech_active:
+                # Do not let the speaker's voice quickly become "background".
+                alpha = NOISE_SMOOTH_UP_SPEECH
+            else:
+                # Background genuinely became louder while idle.
+                alpha = NOISE_SMOOTH_UP_IDLE
+
+            noise_floor_rms = (
+                (1.0 - alpha) * noise_floor_rms
+                + alpha * noise_candidate
+            )
+
+        # ---------------------------------------------------------
+        # HYSTERESIS
+        # ---------------------------------------------------------
+        # Starting a new speech region requires a stronger signal than
+        # continuing an already-active region.
+        speech_start_threshold = max(
+            MIN_SPEECH_START_RMS,
+            noise_floor_rms * SPEECH_START_NOISE_RATIO,
+        )
+
+        speech_continue_threshold = max(
+            MIN_SPEECH_CONTINUE_RMS,
+            noise_floor_rms * SPEECH_CONTINUE_NOISE_RATIO,
+        )
+
+        current_threshold = (
+            speech_continue_threshold
+            if speech_active
+            else speech_start_threshold
+        )
+
+        above_threshold = recent_rms >= current_threshold
+
+        print(
+            f"[AUDIO_GATE] "
+            f"recent={recent_rms:.5f} "
+            f"window={window_rms:.5f} "
+            f"noise={noise_floor_rms:.5f} "
+            f"start={speech_start_threshold:.5f} "
+            f"continue={speech_continue_threshold:.5f} "
+            f"active={speech_active}"
+        )
+
+        append_audio_gate_log(
+            audio_time_s=current_audio_time,
+            recent_rms=recent_rms,
+            window_rms=window_rms,
+            noise_floor_rms=noise_floor_rms,
+            speech_start_threshold=speech_start_threshold,
+            speech_continue_threshold=speech_continue_threshold,
+            speech_active_before=speech_active,
+            above_threshold=above_threshold,
+        )
+
+        # ---------------------------------------------------------
+        # SPEECH / SILENCE DECISION
+        # ---------------------------------------------------------
+        if above_threshold:
+            speech_active = True
+            silence_started_at = None
+        else:
             if silence_started_at is None:
                 silence_started_at = current_audio_time
+
             silence_duration = current_audio_time - silence_started_at
 
-            if silence_duration >= FINAL_SILENCE_FLUSH_SEC and last_words:
-                new_words, last_committed_end_time = commit_ready_asr_words(
-                    words=last_words,
-                    window_start_time=last_window_start_time,
-                    current_audio_time=current_audio_time,
-                    last_committed_end_time=last_committed_end_time,
-                    committed_words=committed_words,
-                    force_final=True,
-                )
-                if new_words:
-                    if utterance_open_audio_time is None:
-                        utterance_open_audio_time = current_audio_time
-                    append_test_log(
-                        "ASR_FINAL_FLUSH",
-                        new_fi=detokenize(new_words),
-                        full_committed=detokenize(committed_words),
-                        pending_fi=current_source_text(),
-                        current_audio_time=f"{current_audio_time:.2f}",
+            # Short drops below the continuation threshold are allowed while
+            # speech is active. This protects quiet syllables and word endings.
+            if speech_active and silence_duration < SPEECH_RELEASE_SEC:
+                pass
+            else:
+                speech_active = False
+
+                if silence_duration >= FINAL_SILENCE_FLUSH_SEC and last_words:
+                    new_words, last_committed_end_time = commit_ready_asr_words(
+                        words=last_words,
+                        window_start_time=last_window_start_time,
+                        current_audio_time=current_audio_time,
+                        last_committed_end_time=last_committed_end_time,
+                        committed_words=committed_words,
+                        force_final=True,
                     )
-                submit_latest_snapshot("final_silence_flush", force_final=True)
+
+                    if new_words:
+                        if utterance_open_audio_time is None:
+                            utterance_open_audio_time = current_audio_time
+
+                        append_test_log(
+                            "ASR_FINAL_FLUSH",
+                            new_fi=detokenize(new_words),
+                            full_committed=detokenize(committed_words),
+                            pending_fi=current_source_text(),
+                            current_audio_time=f"{current_audio_time:.2f}",
+                        )
+
+                    submit_latest_snapshot(
+                        "final_silence_flush",
+                        force_final=True,
+                    )
+
+                continue
+
+        # ---------------------------------------------------------
+        # SECOND-STAGE SPEECH PRESENCE CHECK (SILERO)
+        # ---------------------------------------------------------
+        # Check only recent audio. Do NOT feed Silero-trimmed audio to Whisper.
+        silero_audio = audio_buffer[
+            -int(SILERO_CHECK_SEC * 16000):
+        ]
+
+        (
+            silero_has_speech,
+            silero_speech_ms,
+            silero_chunks,
+        ) = detect_recent_human_speech(silero_audio)
+
+        print(
+            "[SILERO_GATE] "
+            f"speech={silero_has_speech} "
+            f"speech_ms={silero_speech_ms:.0f} "
+            f"chunks={len(silero_chunks)}",
+            flush=True,
+        )
+
+        if not silero_has_speech:
+            # RMS can stay high on music, fans, room noise, etc.
+            maybe_force_source_idle_final(
+                current_audio_time,
+                silero_currently_has_speech=False,
+            )
             continue
-        else:
-            silence_started_at = None
 
         window_start_time = max(0.0, current_audio_time - len(audio_window) / 16000.0)
         raw_text, words = transcribe_window(model, audio_window)
+
+        pre_commit_idle_age = (
+            None
+            if last_source_commit_audio_time is None
+            else current_audio_time - last_source_commit_audio_time
+        )
+
+        words = strip_known_hallucination_tail(
+            words,
+            pre_commit_idle_age,
+        )
+
+        # Save only the sanitized tail. A later force-final cannot resurrect
+        # a phantom word that was already removed here.
         last_words = words
         last_window_start_time = window_start_time
 
@@ -2383,10 +3108,30 @@ def live_processing_loop(model):
 
         if not raw_text or is_repetition_hallucination(raw_text):
             continue
-        if not committed_words and current_audio_time <= STARTUP_GREETING_GUARD_SEC and is_common_silence_hallucination(raw_text):
+
+        if (
+            (
+                is_common_silence_hallucination(raw_text)
+                or is_end_hallucination(raw_text)
+            )
+            and silero_speech_ms < KNOWN_HALLUCINATION_MIN_SPEECH_MS
+        ):
+            print(
+                "[KNOWN_SILENCE_HALLUCINATION_REJECT] "
+                f"speech_ms={silero_speech_ms:.0f} "
+                f"text={raw_text}",
+                flush=True,
+            )
+            continue
+
+        if (
+            not committed_words
+            and current_audio_time <= STARTUP_GREETING_GUARD_SEC
+            and is_common_silence_hallucination(raw_text)
+        ):
             continue
         if turn_start_gate_active:
-            if should_hold_turn_start(raw_text, recent_rms, turn_start_state):
+            if should_hold_turn_start(raw_text, turn_start_state):
                 print("[TURN_START_GATE] holding unstable start:", raw_text)
                 continue
             turn_start_gate_active = False
@@ -2407,6 +3152,8 @@ def live_processing_loop(model):
         )
 
         if new_words or punct_changed:
+            last_source_commit_audio_time = current_audio_time
+
             if utterance_open_audio_time is None and current_source_words():
                 utterance_open_audio_time = current_audio_time
             print("[ASR_COMMIT]", detokenize(new_words))
@@ -2419,6 +3166,13 @@ def live_processing_loop(model):
                 current_audio_time=f"{current_audio_time:.2f}",
             )
             submit_latest_snapshot("asr_commit")
+        else:
+            # Whisper got the newest speech-like audio first. Only if it still
+            # produced no new source do we allow the longer 3 s fallback.
+            maybe_force_source_idle_final(
+                current_audio_time,
+                silero_currently_has_speech=True,
+            )
 
 
 async def main_async():
@@ -2480,6 +3234,7 @@ async def main_async():
         await asyncio.Future()
     finally:
         processing_task.cancel()
+        finalize_test_recording("backend_shutdown")
 
 # UI
 # =========================

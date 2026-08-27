@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import "./App.css";
 import logoBlue from "./logo-blue.png";
 import { DATA_URL, TRANSLATION_URL, CONTROLLER_URL } from "./constants/urls";
@@ -56,23 +56,11 @@ function formatTime(seconds: number) {
   return `${mm}:${ss}`;
 }
 
-function splitSentences(text = "") {
-  return (text.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || []).map((s) => s.trim()).filter(Boolean);
-}
-
-function splitOldAndCurrent(text = "", currentCount = 3) {
-  const parts = splitSentences(text);
-  if (parts.length <= currentCount) return { oldText: "", currentText: text.trim() };
-  return {
-    oldText: parts.slice(0, -currentCount).join(" "),
-    currentText: parts.slice(-currentCount).join(" "),
-  };
-}
-
 function normalizeSpaces(text = "") {
   return text.replace(/\s+/g, " ").trim();
 }
 
+// SOURCE/legacy only — never use for translation output.
 function getUncommittedSuffix(committed = "", live = "") {
   const base = normalizeSpaces(committed);
   const preview = normalizeSpaces(live);
@@ -130,6 +118,7 @@ function getUncommittedSuffix(committed = "", live = "") {
   return preview;
 }
 
+// SOURCE/ASR only — 8899 translation is backend-owned.
 function mergeSourceText(previous = "", incoming = "") {
   const oldText = normalizeSpaces(previous);
   const newText = normalizeSpaces(incoming);
@@ -150,22 +139,104 @@ function mergeSourceText(previous = "", incoming = "") {
   return normalizeSpaces(`${oldText} ${newText}`);
 }
 
-const REVEAL_WORDS_PER_STEP = 2;
-const REVEAL_STEP_MS = 55;
+const REVEAL_STEP_MS = 125;
+const PAGE_HOLD_MS = 1500;
 
-function splitIntoRevealChunks(text = "") {
-  const words = normalizeSpaces(text).split(" ").filter(Boolean);
-  const chunks: string[] = [];
+const DEFAULT_SUBTITLE_FONT_SIZE = 34;
+const MIN_SUBTITLE_FONT_SIZE = 22;
+const MAX_SUBTITLE_FONT_SIZE = 64;
+const SUBTITLE_FONT_SIZE_STEP = 2;
 
-  for (let i = 0; i < words.length; i += REVEAL_WORDS_PER_STEP) {
-    chunks.push(words.slice(i, i + REVEAL_WORDS_PER_STEP).join(" "));
+type RevealItem = {
+  text: string;
+  delayAfter: number;
+  sentenceEnd: boolean;
+  utteranceId: number;
+};
+
+function buildSentenceRevealQueue(
+  text = "",
+  utteranceId = 0,
+): RevealItem[] {
+  if (!text) return [];
+
+  // Preserve backend characters exactly.
+  //
+  // Each item is one non-whitespace unit WITH its original leading
+  // whitespace, e.g.:
+  //
+  //   " actually"
+  //   " useful,"
+  //   " citizens'"
+  //   " Next"
+  //
+  // Concatenating these items recreates the backend string byte-for-byte
+  // (for ordinary Unicode JS strings) without punctuation repair.
+  const fragments = text.match(/\s*\S+/g) || [];
+  const items: RevealItem[] = [];
+
+  for (const fragment of fragments) {
+    const trimmedEnd = fragment.trimEnd();
+
+    const sentenceEnd =
+      /[.!?]+["”’')\]]*$/.test(trimmedEnd);
+
+    items.push({
+      text: fragment,
+      sentenceEnd,
+      delayAfter: REVEAL_STEP_MS,
+      utteranceId,
+    });
   }
 
-  return chunks;
+  return items;
 }
+
+
+function AnimatedSubtitleText({
+  text,
+  placeholder,
+  fontSize,
+  isTarget = false,
+  showPlaceholder = true,
+}: {
+  text: string;
+  placeholder: string;
+  fontSize: number;
+  isTarget?: boolean;
+  showPlaceholder?: boolean;
+}) {
+  const hasText = Boolean(text && text.trim());
+
+  return (
+    <div
+      className={`subtitle-flow-text${isTarget ? " subtitle-flow-target" : ""}`}
+      style={{
+        fontSize: `${fontSize}px`,
+        whiteSpace: "pre-wrap",
+      }}
+    >
+      {hasText ? text : showPlaceholder ? placeholder : ""}
+    </div>
+  );
+}
+
 
 export default function App() {
   const [theme, setTheme] = useState<Theme>(() => (localStorage.getItem("translation-theme") as Theme) || "dark");
+  const [subtitleFontSize, setSubtitleFontSize] = useState(() => {
+    const stored = Number(localStorage.getItem("translation-font-size"));
+
+    if (
+      Number.isFinite(stored) &&
+      stored >= MIN_SUBTITLE_FONT_SIZE &&
+      stored <= MAX_SUBTITLE_FONT_SIZE
+    ) {
+      return stored;
+    }
+
+    return DEFAULT_SUBTITLE_FONT_SIZE;
+  });
   const [viewMode, setViewMode] = useState<ViewMode>("split");
   const [languageMode, setLanguageMode] = useState<LanguageMode>(DEFAULT_LANGUAGE_MODE);
   const [engine, setEngine] = useState<Engine>(DEFAULT_ENGINE);
@@ -185,16 +256,17 @@ export default function App() {
   const [sourceLanguage, setSourceLanguage] = useState("");
   const [targetLanguage, setTargetLanguage] = useState("");
 
-  // ONLY for stable split-view columns.
+  // Full finalized transcript history (used for Copy).
   const [finnishText, setFinnishText] = useState("");
   const [englishText, setEnglishText] = useState("");
+
+  // Source transcript paired with the translation page currently on screen.
+  const [sourcePageText, setSourcePageText] = useState("");
 
   const [controllerStatus, setControllerStatus] = useState("Checking controller...");
   const [backendState, setBackendState] = useState<"stopped" | "starting" | "ready" | "degraded" | "error">("stopped");
   const [isSwitchingMode, setIsSwitchingMode] = useState(false);
   const [isSwitchingEngine, setIsSwitchingEngine] = useState(false);
-  const [autoScroll, setAutoScroll] = useState(true);
-  const [isFullscreen, setIsFullscreen] = useState(false);
 
   const dataSocketRef = useRef<WebSocket | null>(null);
   const translationSocketRef = useRef<WebSocket | null>(null);
@@ -219,11 +291,26 @@ export default function App() {
 
   const transcriptRef = useRef("");
   const translationRef = useRef("");
+  const backendVisibleTranslationRef = useRef("");
   const finnishTextRef = useRef("");
   const englishTextRef = useRef("");
-  const revealQueueRef = useRef<string[]>([]);
+  const revealQueueRef = useRef<RevealItem[]>([]);
   const revealTimerRef = useRef<number | null>(null);
-  const userScrollRef = useRef(false);
+  const revealRunningRef = useRef(false);
+  const completedPageWaitingRef = useRef(false);
+  const pageTextRef = useRef("");
+
+  // Exact reveal items currently visible on the page. This lets font-size
+  // changes reflow the current page instead of only affecting future words.
+  const currentPageItemsRef = useRef<RevealItem[]>([]);
+  const revealNextRef = useRef<(() => void) | null>(null);
+
+  // Every backend utterance gets an id while its subtitle chunks arrive.
+  // The following bilingual packet supplies the matching original transcript.
+  const backendUtteranceIdRef = useRef(1);
+  const sourceByUtteranceRef = useRef<Map<number, string>>(new Map());
+  const activePageUtteranceIdRef = useRef<number | null>(null);
+
   const lastAudioSignalCheckRef = useRef(0);
 
   // TEMPORARY TEST HELPER FOR 8888 AUTO-RECONNECT.
@@ -276,24 +363,30 @@ export default function App() {
     }
   }
 
+  function showSourceForUtterance(utteranceId: number | null) {
+    activePageUtteranceIdRef.current = utteranceId;
+
+    if (utteranceId === null) {
+      setSourcePageText("");
+      return;
+    }
+
+    setSourcePageText(
+      sourceByUtteranceRef.current.get(utteranceId) || ""
+    );
+  }
+
+  function clearDisplayedTranslationPage() {
+    pageTextRef.current = "";
+    currentPageItemsRef.current = [];
+    setTranslation("");
+    showSourceForUtterance(null);
+  }
+
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     localStorage.setItem("translation-theme", theme);
   }, [theme]);
-
-  useEffect(() => {
-    const handleFullscreenChange = () => {
-      setIsFullscreen(
-        document.fullscreenElement === contentPanelRef.current
-      );
-    };
-
-    document.addEventListener("fullscreenchange", handleFullscreenChange);
-
-    return () => {
-      document.removeEventListener("fullscreenchange", handleFullscreenChange);
-    };
-  }, []);
 
   useEffect(() => {
     // On every fresh app load, make GPT + FI → EN the actual backend default.
@@ -312,20 +405,11 @@ export default function App() {
   }, [isRecording]);
 
   useEffect(() => {
-    if (!autoScroll) return;
-
-    const frame = window.requestAnimationFrame(() => {
-      const panel = contentPanelRef.current;
-      if (!panel) return;
-
-      panel.scrollTo({
-        top: panel.scrollHeight,
-        behavior: "smooth",
-      });
-    });
-
-    return () => window.cancelAnimationFrame(frame);
-  }, [transcript, translation, realtimeText, liveSubtitle, finnishText, englishText, autoScroll]);
+    localStorage.setItem(
+      "translation-font-size",
+      String(subtitleFontSize)
+    );
+  }, [subtitleFontSize]);
 
   async function initializeDefaultConfiguration() {
     try {
@@ -998,44 +1082,50 @@ export default function App() {
             setTranscript(transcriptRef.current);
           }
 
-          // ONLY NEW LOGIC:
-          // final bilingual packets are placed into fixed language columns.
           if (message.type === "bilingual") {
             const srcLang = normalizeLanguage(message.source_language || "");
             const tgtLang = normalizeLanguage(message.target_language || "");
             const srcText = normalizeSpaces(message.source_text || "");
             const tgtText = normalizeSpaces(message.translation || "");
 
+            // Keep full finalized history for Copy.
             if (srcLang && srcText) addToLanguageColumn(srcLang, srcText);
             if (tgtLang && tgtText) addToLanguageColumn(tgtLang, tgtText);
+
+            // This bilingual packet finalizes the same backend utterance whose
+            // subtitle chunks were just queued. Attach its ORIGINAL transcript
+            // to that utterance so split view follows the target FIFO/page.
+            const finalizedUtteranceId = backendUtteranceIdRef.current;
+
+            if (srcText) {
+              sourceByUtteranceRef.current.set(
+                finalizedUtteranceId,
+                srcText
+              );
+
+              if (
+                activePageUtteranceIdRef.current === finalizedUtteranceId
+              ) {
+                setSourcePageText(srcText);
+              }
+            }
+
+            // The next subtitle packet belongs to a new backend utterance.
+            backendUtteranceIdRef.current += 1;
+
+            // Backend starts a fresh visible translation buffer for
+            // the next utterance after finalization.
+            backendVisibleTranslationRef.current = "";
           }
 
           if (message.type === "translation") {
-            const text =
-              message.translation ||
-              message.text ||
-              message.en ||
-              message.english ||
-              "";
-
-            const clean = normalizeSpaces(text);
-            if (!clean) return;
-
-            const previous = translationRef.current;
-            const merged = mergeSourceText(previous, clean);
-
-            if (merged === previous) {
-              setLiveSubtitle("");
-              return;
-            }
-
-            const newPart =
-              getUncommittedSuffix(previous, merged) || clean;
-
-            translationRef.current = merged;
+            // Backend sends appended_en here.
+            //
+            // Do NOT merge, diff, normalize, lowercase, or punctuation-fix it.
+            // The backend immediately follows this with a "subtitle" packet
+            // containing the exact immutable full visible translation.
             setLiveSubtitle("");
-
-            revealCommittedTranslation(newPart);
+            return;
           }
 
           if (message.type === "subtitle") {
@@ -1044,16 +1134,49 @@ export default function App() {
               return;
             }
 
-            const text = (message.text || "").trim();
-            if (!text) return;
+            const fullVisible = message.text || "";
+            if (!fullVisible.trim()) return;
 
-            setLiveSubtitle(text);
+            const previousVisible =
+              backendVisibleTranslationRef.current;
+
+            let exactNewText = "";
+
+            if (
+              previousVisible &&
+              fullVisible.startsWith(previousVisible)
+            ) {
+              // Same utterance: take the exact append by position.
+              // Spaces, commas, apostrophes, quotes and capitalization
+              // remain exactly as the backend produced them.
+              exactNewText = fullVisible.slice(
+                previousVisible.length
+              );
+            } else if (fullVisible !== previousVisible) {
+              // New utterance (backend visible buffer reset).
+              exactNewText = fullVisible;
+            }
+
+            backendVisibleTranslationRef.current = fullVisible;
+            setLiveSubtitle(fullVisible);
+
+            if (exactNewText) {
+              translationRef.current += exactNewText;
+              revealCommittedTranslation(
+                exactNewText,
+                backendUtteranceIdRef.current
+              );
+            }
           }
         } catch {
-          const text = String(event.data || "").trim();
-          if (!text) return;
-          translationRef.current = `${translationRef.current} ${text}`.trim();
-          setTranslation(translationRef.current);
+          const exactText = String(event.data || "");
+          if (!exactText.trim()) return;
+
+          translationRef.current += exactText;
+          revealCommittedTranslation(
+            exactText,
+            backendUtteranceIdRef.current
+          );
         }
       };
 
@@ -1138,37 +1261,199 @@ export default function App() {
     socket.send(message);
   }
 
-  function revealCommittedTranslation(text: string) {
-    const chunks = splitIntoRevealChunks(text);
-    if (!chunks.length) return;
 
-    revealQueueRef.current.push(...chunks);
+  function targetPageOverflows() {
+    const panel = contentPanelRef.current;
+    if (!panel) return false;
 
-    if (revealTimerRef.current !== null) return;
+    const target = panel.querySelector(
+      ".subtitle-flow-target"
+    ) as HTMLElement | null;
+
+    if (!target) return false;
+
+    const targetContainer =
+      target.parentElement as HTMLElement | null;
+
+    if (!targetContainer) return false;
+
+    const targetRect = target.getBoundingClientRect();
+    const containerRect = targetContainer.getBoundingClientRect();
+
+    // Always measure the DOM after the CURRENT font size has painted.
+    const reserve = Math.max(12, subtitleFontSize * 0.35);
+    const availableHeight = Math.max(
+      0,
+      containerRect.bottom - targetRect.top - reserve
+    );
+
+    return (
+      targetRect.height > availableHeight + 0.5 ||
+      targetRect.bottom > containerRect.bottom - reserve + 0.5
+    );
+  }
+
+  function revealCommittedTranslation(
+    text: string,
+    utteranceId: number,
+  ) {
+    const items = buildSentenceRevealQueue(text, utteranceId);
+    if (!items.length) return;
+
+    revealQueueRef.current.push(...items);
+
+    const startNextPageAfterHold = () => {
+      // There is now something waiting in FIFO.
+      // Keep the completed current page visible for the requested 1.5 s,
+      // then clear and immediately start revealing the next translation.
+      revealRunningRef.current = true;
+      completedPageWaitingRef.current = false;
+
+      revealTimerRef.current = window.setTimeout(() => {
+        clearDisplayedTranslationPage();
+
+        window.requestAnimationFrame(() => {
+          revealNext();
+        });
+      }, PAGE_HOLD_MS);
+    };
 
     const revealNext = () => {
       const next = revealQueueRef.current.shift();
 
       if (!next) {
         revealTimerRef.current = null;
+        revealRunningRef.current = false;
         return;
       }
 
-      setTranslation((previous) =>
-        normalizeSpaces(`${previous} ${next}`)
-      );
+      const before = pageTextRef.current;
+      const currentUtteranceId =
+        currentPageItemsRef.current[0]?.utteranceId ?? null;
 
-      if (revealQueueRef.current.length > 0) {
-        revealTimerRef.current = window.setTimeout(
-          revealNext,
-          REVEAL_STEP_MS
-        );
-      } else {
-        revealTimerRef.current = null;
+      // Never mix two backend utterances on one visual page. This keeps
+      // the original transcript and target translation locked together.
+      if (
+        before &&
+        currentUtteranceId !== null &&
+        currentUtteranceId !== next.utteranceId
+      ) {
+        revealQueueRef.current.unshift(next);
+
+        revealTimerRef.current = window.setTimeout(() => {
+          clearDisplayedTranslationPage();
+
+          window.requestAnimationFrame(() => {
+            revealNext();
+          });
+        }, PAGE_HOLD_MS);
+
+        return;
       }
+
+      const candidate = before + next.text;
+
+      currentPageItemsRef.current.push(next);
+      pageTextRef.current = candidate;
+      setTranslation(candidate);
+      showSourceForUtterance(next.utteranceId);
+
+      // Measure only after React painted the candidate word.
+      window.requestAnimationFrame(() => {
+        window.requestAnimationFrame(() => {
+          if (targetPageOverflows() && before) {
+            // The current sentence is genuinely too long for one screen.
+            // Keep the last fitting page visible. The overflow word stays
+            // at the front of FIFO and will begin the continuation page.
+            revealQueueRef.current.unshift(next);
+
+            currentPageItemsRef.current.pop();
+            pageTextRef.current = before;
+            setTranslation(before);
+
+            const remainingUtteranceId =
+              currentPageItemsRef.current[0]?.utteranceId ?? null;
+            showSourceForUtterance(remainingUtteranceId);
+
+            if (revealQueueRef.current.length > 0) {
+              revealTimerRef.current = window.setTimeout(() => {
+                clearDisplayedTranslationPage();
+
+                window.requestAnimationFrame(() => {
+                  revealNext();
+                });
+              }, PAGE_HOLD_MS);
+            } else {
+              revealTimerRef.current = null;
+              revealRunningRef.current = false;
+            }
+
+            return;
+          }
+
+          if (next.sentenceEnd) {
+            if (revealQueueRef.current.length > 0) {
+              // Next translation is already waiting:
+              // hold THIS completed sentence for 1.5 s, then switch.
+              revealTimerRef.current = window.setTimeout(() => {
+                clearDisplayedTranslationPage();
+
+                window.requestAnimationFrame(() => {
+                  revealNext();
+                });
+              }, PAGE_HOLD_MS);
+            } else {
+              // Nothing else is ready yet.
+              // Keep this completed sentence visible indefinitely.
+              completedPageWaitingRef.current = true;
+              revealTimerRef.current = null;
+              revealRunningRef.current = false;
+            }
+
+            return;
+          }
+
+          if (revealQueueRef.current.length > 0) {
+            revealTimerRef.current = window.setTimeout(
+              revealNext,
+              next.delayAfter
+            );
+          } else {
+            // The backend has only sent part of the current sentence so far.
+            // Leave it on this same page and continue when more arrives.
+            revealTimerRef.current = null;
+            revealRunningRef.current = false;
+          }
+        });
+      });
     };
 
+    // Font-size/resize reflow may need to resume the same FIFO consumer.
+    revealNextRef.current = revealNext;
+
+    // A complete sentence is currently being held because FIFO was empty.
+    // The new translation has just arrived. Only NOW start its 1.5 s hold.
+    if (completedPageWaitingRef.current) {
+      if (!revealRunningRef.current) {
+        startNextPageAfterHold();
+      }
+      return;
+    }
+
+    // Normal case: one queue consumer only.
+    if (revealRunningRef.current) return;
+
+    revealRunningRef.current = true;
     revealNext();
+  }
+
+  function adjustSubtitleFontSize(delta: number) {
+    setSubtitleFontSize((current) =>
+      Math.min(
+        MAX_SUBTITLE_FONT_SIZE,
+        Math.max(MIN_SUBTITLE_FONT_SIZE, current + delta)
+      )
+    );
   }
 
   async function startRecording() {
@@ -1190,13 +1475,24 @@ export default function App() {
       lastAudioSignalCheckRef.current = 0;
       transcriptRef.current = "";
       translationRef.current = "";
+      backendVisibleTranslationRef.current = "";
       finnishTextRef.current = "";
       englishTextRef.current = "";
       revealQueueRef.current = [];
+      revealRunningRef.current = false;
+      completedPageWaitingRef.current = false;
+      pageTextRef.current = "";
+      currentPageItemsRef.current = [];
+      revealNextRef.current = null;
+      backendUtteranceIdRef.current = 1;
+      sourceByUtteranceRef.current.clear();
+      activePageUtteranceIdRef.current = null;
+      setSourcePageText("");
 
       if (revealTimerRef.current !== null) {
         window.clearTimeout(revealTimerRef.current);
         revealTimerRef.current = null;
+        revealRunningRef.current = false;
       }
 
       keepTranslationSocketAliveRef.current = true;
@@ -1304,6 +1600,107 @@ export default function App() {
     setIsRecording(false);
   }
 
+  function reflowCurrentPageAfterLayoutChange() {
+    if (
+      currentPageItemsRef.current.length <= 1 ||
+      !targetPageOverflows()
+    ) {
+      return;
+    }
+
+    const moved: RevealItem[] = [];
+
+    const shrinkUntilFits = () => {
+      if (
+        !targetPageOverflows() ||
+        currentPageItemsRef.current.length <= 1
+      ) {
+        if (!moved.length) return;
+
+        // Items were popped from the end, so reverse them before putting
+        // them back at the FRONT of FIFO.
+        revealQueueRef.current.unshift(...moved.reverse());
+
+        // If this page was sitting idle (completed sentence or partial
+        // sentence waiting for backend), the font change itself created a
+        // continuation page. Start that continuation after the normal hold.
+        if (
+          !revealRunningRef.current &&
+          revealQueueRef.current.length > 0
+        ) {
+          completedPageWaitingRef.current = false;
+          revealRunningRef.current = true;
+
+          if (revealTimerRef.current !== null) {
+            window.clearTimeout(revealTimerRef.current);
+          }
+
+          revealTimerRef.current = window.setTimeout(() => {
+            clearDisplayedTranslationPage();
+
+            window.requestAnimationFrame(() => {
+              revealNextRef.current?.();
+            });
+          }, PAGE_HOLD_MS);
+        }
+
+        return;
+      }
+
+      const item = currentPageItemsRef.current.pop();
+      if (!item) return;
+
+      moved.push(item);
+
+      pageTextRef.current = currentPageItemsRef.current
+        .map((pageItem) => pageItem.text)
+        .join("");
+
+      setTranslation(pageTextRef.current);
+
+      const remainingUtteranceId =
+        currentPageItemsRef.current[0]?.utteranceId ?? null;
+      showSourceForUtterance(remainingUtteranceId);
+
+      // React must paint the shorter page before measuring again.
+      window.requestAnimationFrame(() => {
+        window.requestAnimationFrame(shrinkUntilFits);
+      });
+    };
+
+    shrinkUntilFits();
+  }
+
+  useEffect(() => {
+    // A+/A− changes the geometry of words already displayed. Re-measure
+    // after the new font has actually painted, not only when a new word arrives.
+    const first = window.requestAnimationFrame(() => {
+      const second = window.requestAnimationFrame(() => {
+        reflowCurrentPageAfterLayoutChange();
+      });
+
+      return second;
+    });
+
+    return () => window.cancelAnimationFrame(first);
+  }, [subtitleFontSize, viewMode]);
+
+  useEffect(() => {
+    const panel = contentPanelRef.current;
+    if (!panel || typeof ResizeObserver === "undefined") return;
+
+    const observer = new ResizeObserver(() => {
+      window.requestAnimationFrame(() => {
+        window.requestAnimationFrame(() => {
+          reflowCurrentPageAfterLayoutChange();
+        });
+      });
+    });
+
+    observer.observe(panel);
+    return () => observer.disconnect();
+  }, []);
+
   function clearAll() {
     stopRecording();
     setSeconds(0);
@@ -1315,11 +1712,21 @@ export default function App() {
     setTargetLanguage("");
     setFinnishText("");
     setEnglishText("");
+    setSourcePageText("");
     transcriptRef.current = "";
     translationRef.current = "";
+    backendVisibleTranslationRef.current = "";
     finnishTextRef.current = "";
     englishTextRef.current = "";
     revealQueueRef.current = [];
+    revealRunningRef.current = false;
+    completedPageWaitingRef.current = false;
+    pageTextRef.current = "";
+    currentPageItemsRef.current = [];
+    revealNextRef.current = null;
+    backendUtteranceIdRef.current = 1;
+    sourceByUtteranceRef.current.clear();
+    activePageUtteranceIdRef.current = null;
 
     if (revealTimerRef.current !== null) {
       window.clearTimeout(revealTimerRef.current);
@@ -1328,7 +1735,9 @@ export default function App() {
   }
 
   async function copyAll() {
-    const text = viewMode === "split" ? `${finnishText}\n\n${englishText}` : translation;
+    const text = viewMode === "split"
+      ? `${finnishText}\n\n${englishText}`
+      : translationRef.current;
     if (!text) return;
     try {
       await navigator.clipboard.writeText(text);
@@ -1338,35 +1747,6 @@ export default function App() {
   }
 
 
-  function handlePanelScroll() {
-    if (!userScrollRef.current) return;
-    setAutoScroll(false);
-  }
-
-  function handleUserWheel(event: React.WheelEvent<HTMLDivElement>) {
-    userScrollRef.current = true;
-
-    if (event.deltaY < 0) {
-      setAutoScroll(false);
-    }
-
-    window.setTimeout(() => {
-      userScrollRef.current = false;
-    }, 120);
-  }
-
-  function handleUserTouchStart() {
-    userScrollRef.current = true;
-  
-    // Touch scrolling means the user wants manual control.
-    setAutoScroll(false);
-  }
-  
-  function handleUserTouchEnd() {
-    window.setTimeout(() => {
-      userScrollRef.current = false;
-    }, 120);
-  }
 
   async function toggleReadingFullscreen() {
     const panel = contentPanelRef.current;
@@ -1388,17 +1768,6 @@ export default function App() {
     }
   }
 
-  function jumpToLive() {
-    const panel = contentPanelRef.current;
-    if (!panel) return;
-
-    setAutoScroll(true);
-
-    panel.scrollTo({
-      top: panel.scrollHeight,
-      behavior: "smooth",
-    });
-  }
 
   const detectedSource =
     sourceLanguage ||
@@ -1408,11 +1777,15 @@ export default function App() {
     targetLanguage ||
     (languageMode === "fi-en" ? "en" : "fi");
 
-  const leftParts = useMemo(() => splitOldAndCurrent(finnishText, 3), [finnishText]);
-  const rightParts = useMemo(() => splitOldAndCurrent(englishText, 3), [englishText]);
+  // Split view follows the SAME reveal/page clock on both sides:
+  // target = current paged translation;
+  // source = original transcript paired with that backend utterance.
+  const leftDisplayText =
+    languageMode === "en-fi" ? translation : sourcePageText;
 
-  // Single view stays exactly as before: current translated output.
-  const singleParts = useMemo(() => splitOldAndCurrent(translation, 3), [translation]);
+  const rightDisplayText =
+    languageMode === "fi-en" ? translation : sourcePageText;
+
 
   const statusText = isRecording
     ? !microphoneConnected
@@ -1461,6 +1834,141 @@ export default function App() {
 
   return (
     <main className="app-shell">
+      <style>{`
+        @keyframes subtitleFlowWordIn {
+          from {
+            opacity: 0;
+          }
+          to {
+            opacity: 1;
+          }
+        }
+
+        /* Keep every toolbar button reachable in narrow/tiled windows. */
+        .control-strip {
+          display: flex !important;
+          flex-wrap: wrap !important;
+          align-items: center !important;
+          gap: 8px !important;
+          row-gap: 8px !important;
+          min-width: 0 !important;
+          overflow: visible !important;
+        }
+
+        .control-strip > * {
+          flex-shrink: 0;
+        }
+
+        .control-strip .control-spacer {
+          flex: 1 1 24px !important;
+          min-width: 0 !important;
+        }
+
+        .engine-section,
+        .engine-selector,
+        .header-right {
+          flex-wrap: wrap !important;
+        }
+
+        @media (max-width: 1050px) {
+          .control-strip .control-spacer {
+            display: none !important;
+          }
+
+          .control-strip {
+            justify-content: flex-start !important;
+          }
+        }
+
+        @media (max-width: 760px) {
+          .control-divider {
+            display: none !important;
+          }
+
+          .direction-selector {
+            flex: 1 1 auto !important;
+          }
+
+          .utility-button,
+          .direction-selector button,
+          .engine-selector button {
+            white-space: nowrap;
+          }
+        }
+
+        /* Force subtitles to begin at the TOP and grow DOWNWARD.
+           These override the existing app CSS that vertically anchors
+           reading content toward the bottom. */
+        .reading-panel {
+          justify-content: flex-start !important;
+          align-content: flex-start !important;
+          align-items: stretch !important;
+          overflow: hidden !important;
+
+          /* The subtitle box itself never scrolls, but wheel/touch gestures
+             are allowed to continue to the browser/page scroll container. */
+          overscroll-behavior: auto;
+          touch-action: pan-y;
+        }
+
+        .split-content {
+          align-items: flex-start !important;
+          align-content: flex-start !important;
+          justify-content: flex-start !important;
+        }
+
+        .language-column {
+          justify-content: flex-start !important;
+          align-items: stretch !important;
+          align-content: flex-start !important;
+        }
+
+        .single-content {
+          justify-content: flex-start !important;
+          align-items: stretch !important;
+          align-content: flex-start !important;
+        }
+
+        .split-content,
+        .language-column,
+        .single-content {
+          min-height: 0;
+          overflow: hidden !important;
+        }
+
+        .subtitle-flow-text {
+          display: block;
+          width: 100%;
+          margin-top: 0;
+          align-self: flex-start !important;
+          line-height: 1.48;
+          font-weight: inherit;
+          color: inherit;
+          text-align: left;
+          overflow-wrap: anywhere;
+        }
+
+        .subtitle-flow-sentence {
+          display: block;
+          margin: 0 0 0.34em 0;
+        }
+
+        .subtitle-flow-sentence:last-child {
+          margin-bottom: 0;
+        }
+
+        .subtitle-flow-word {
+          display: inline;
+          opacity: 1;
+          animation: subtitleFlowWordIn 260ms ease-out both;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          .subtitle-flow-word {
+            animation: none;
+          }
+        }
+      `}</style>
       <header className="top-header">
         <div className="brand-section">
           <div className="logo-orb">
@@ -1549,6 +2057,35 @@ export default function App() {
 
         <button
           className="utility-button"
+          onClick={() => adjustSubtitleFontSize(-SUBTITLE_FONT_SIZE_STEP)}
+          disabled={subtitleFontSize <= MIN_SUBTITLE_FONT_SIZE}
+          title="Decrease subtitle font size"
+        >
+          A−
+        </button>
+
+        <span
+          style={{
+            minWidth: "48px",
+            textAlign: "center",
+            fontVariantNumeric: "tabular-nums",
+          }}
+          title="Subtitle font size"
+        >
+          {subtitleFontSize}px
+        </span>
+
+        <button
+          className="utility-button"
+          onClick={() => adjustSubtitleFontSize(SUBTITLE_FONT_SIZE_STEP)}
+          disabled={subtitleFontSize >= MAX_SUBTITLE_FONT_SIZE}
+          title="Increase subtitle font size"
+        >
+          A+
+        </button>
+
+        <button
+          className="utility-button"
           onClick={toggleReadingFullscreen}
           title="Show only the translation panel"
         >
@@ -1562,34 +2099,7 @@ export default function App() {
       <section
         className={`reading-panel ${viewMode}`}
         ref={contentPanelRef}
-        onScroll={handlePanelScroll}
-        onWheel={handleUserWheel}
-        onTouchStart={handleUserTouchStart}
-        onTouchEnd={handleUserTouchEnd}
       >
-        {isFullscreen && (
-          <button
-            onClick={toggleReadingFullscreen}
-            aria-label="Exit full screen"
-            title="Exit full screen"
-            style={{
-              position: "fixed",
-              top: "16px",
-              right: "16px",
-              zIndex: 1000,
-              padding: "10px 14px",
-              borderRadius: "8px",
-              border: "1px solid currentColor",
-              background: "rgba(20, 20, 20, 0.72)",
-              color: "white",
-              cursor: "pointer",
-              backdropFilter: "blur(8px)",
-            }}
-          >
-            ✕ Exit full screen
-          </button>
-        )}
-
         {viewMode === "split" ? (
           <>
             <div className="split-labels">
@@ -1599,39 +2109,39 @@ export default function App() {
 
             <div className="split-content">
               <article className="language-column">
-                <div className="reading-text">
-                  {leftParts.oldText && <span className="old-copy">{leftParts.oldText} </span>}
-                  <span className="active-copy">
-                    {leftParts.currentText || "Waiting for Finnish…"}
-                  </span>
-                </div>
+                <AnimatedSubtitleText
+                  text={leftDisplayText}
+                  placeholder=""
+                  fontSize={subtitleFontSize}
+                  isTarget={languageMode === "en-fi"}
+                  showPlaceholder={false}
+                />
               </article>
 
               <article className="language-column">
-                <div className="reading-text">
-                  {rightParts.oldText && <span className="old-copy">{rightParts.oldText} </span>}
-                  <span className="active-copy">
-                    {rightParts.currentText || "Waiting for English…"}
-                  </span>
-                </div>
+                <AnimatedSubtitleText
+                  text={rightDisplayText}
+                  placeholder=""
+                  fontSize={subtitleFontSize}
+                  isTarget={languageMode === "fi-en"}
+                  showPlaceholder={false}
+                />
               </article>
             </div>
           </>
         ) : (
           <div className="single-content">
             <div className="single-language-label">{languageName(detectedTarget)}</div>
-            <div className="single-reading">
-              {singleParts.oldText && <span className="old-copy">{singleParts.oldText} </span>}
-              <span className="active-copy">
-                {singleParts.currentText || "Translation will appear here…"}
-              </span>
-            </div>
+            <AnimatedSubtitleText
+              text={translation}
+              placeholder=""
+              fontSize={subtitleFontSize}
+              isTarget
+              showPlaceholder={false}
+            />
           </div>
         )}
 
-        {!autoScroll && (
-          <button className="jump-live-button" onClick={jumpToLive}>↓ Jump to live</button>
-        )}
       </section>
 
       <footer className="status-footer">

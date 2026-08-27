@@ -86,6 +86,7 @@ ENGINE_LABELS = {
 # ============================================================
 
 state_lock = threading.RLock()
+backend_operation_lock = threading.RLock()
 
 backend_process: Optional[subprocess.Popen] = None
 active_engine: Optional[str] = None
@@ -348,107 +349,130 @@ def start_backend(engine: str, mode: str) -> dict:
     global active_mode
     global started_at
     global last_error
-    global backend_state
 
-    engine = engine.strip().lower()
-    mode = mode.strip().lower()
+    # Only ONE backend start/switch operation may happen at a time.
+    #
+    # This prevents two simultaneous /switch-engine requests from
+    # starting two copies of GPT.
+    with backend_operation_lock:
 
-    if engine not in VALID_ENGINES:
-        raise ValueError(
-            f"engine must be one of: {sorted(VALID_ENGINES)}"
-        )
+        engine = engine.strip().lower()
+        mode = mode.strip().lower()
 
-    if mode not in VALID_MODES:
-        raise ValueError(
-            f"mode must be one of: {sorted(VALID_MODES)}"
-        )
+        if engine not in VALID_ENGINES:
+            raise ValueError(
+                f"engine must be one of: {sorted(VALID_ENGINES)}"
+            )
 
-    with state_lock:
-        if (
-            process_running()
-            and active_engine == engine
-            and active_mode == mode
-        ):
-            return status_payload()
+        if mode not in VALID_MODES:
+            raise ValueError(
+                f"mode must be one of: {sorted(VALID_MODES)}"
+            )
 
-    # Stop currently running engine before binding the same ports.
-    stop_backend()
-
-    command, use_shell, working_directory = build_command(engine, mode)
-
-    env = os.environ.copy()
-    env["PYTHONUNBUFFERED"] = "1"
-    env["TRANSLATION_MODE"] = mode
-
-    print(
-        f"[controller] starting {ENGINE_LABELS[engine]}",
-        flush=True,
-    )
-
-    print(
-        f"[controller] mode={mode}",
-        flush=True,
-    )
-
-    print(
-        f"[controller] cwd={working_directory}",
-        flush=True,
-    )
-
-    print(
-        f"[controller] command={command}",
-        flush=True,
-    )
-
-    with state_lock:
-        backend_state = "starting"
-        last_error = None
-
-    try:
-        process = subprocess.Popen(
-            command,
-            cwd=str(working_directory),
-            env=env,
-            shell=use_shell,
-            start_new_session=True,
-        )
-
-    except Exception as exc:
+        # Maybe another request already finished starting exactly
+        # this backend while this request was waiting for the lock.
         with state_lock:
+            if (
+                process_running()
+                and active_engine == engine
+                and active_mode == mode
+            ):
+                print(
+                    f"[controller] {ENGINE_LABELS[engine]} "
+                    f"already running in mode={mode}; skipping duplicate start",
+                    flush=True,
+                )
+
+                return status_payload()
+
+        # Stop the backend that the controller currently owns.
+        stop_backend()
+
+        # CRITICAL:
+        # If ports are STILL occupied now, they belong to some stale /
+        # unmanaged backend process. Do NOT launch another backend.
+        busy_ports = [
+            port
+            for port in BACKEND_PORTS
+            if port_is_open(port)
+        ]
+
+        if busy_ports:
+            last_error = (
+                "Cannot start backend because ports are already in use: "
+                + ", ".join(str(port) for port in busy_ports)
+            )
+
+            print(
+                f"[controller] {last_error}",
+                flush=True,
+            )
+
+            raise RuntimeError(last_error)
+
+        command, use_shell, working_directory = build_command(
+            engine,
+            mode,
+        )
+
+        env = os.environ.copy()
+        env["PYTHONUNBUFFERED"] = "1"
+        env["TRANSLATION_MODE"] = mode
+
+        print(
+            f"[controller] starting {ENGINE_LABELS[engine]}",
+            flush=True,
+        )
+
+        print(
+            f"[controller] mode={mode}",
+            flush=True,
+        )
+
+        print(
+            f"[controller] cwd={working_directory}",
+            flush=True,
+        )
+
+        print(
+            f"[controller] command={command}",
+            flush=True,
+        )
+
+        try:
+            process = subprocess.Popen(
+                command,
+                cwd=str(working_directory),
+                env=env,
+                shell=use_shell,
+                start_new_session=True,
+            )
+
+        except Exception as exc:
             last_error = str(exc)
-            backend_state = "error"
-        raise
+            raise
 
-    # Catch obvious import/path/config failures immediately.
-    time.sleep(0.8)
+        # Catch immediate import/path/config errors.
+        time.sleep(0.8)
 
-    return_code = process.poll()
+        return_code = process.poll()
 
-    if return_code is not None:
-        with state_lock:
+        if return_code is not None:
             last_error = (
                 f"{ENGINE_LABELS[engine]} exited during startup "
                 f"with code {return_code}"
             )
-            backend_state = "error"
 
-        raise RuntimeError(last_error)
+            raise RuntimeError(last_error)
 
-    with state_lock:
-        backend_process = process
-        active_engine = engine
-        active_mode = mode
-        started_at = time.time()
-        backend_state = "starting"
-        last_error = None
+        with state_lock:
+            backend_process = process
+            active_engine = engine
+            active_mode = mode
+            started_at = time.time()
+            last_error = None
 
-    threading.Thread(
-        target=_watch_backend_ready,
-        args=(process, engine),
-        daemon=True,
-    ).start()
-
-    return status_payload()
+        return status_payload()
 
 
 def switch_engine(engine: str) -> dict:
@@ -471,9 +495,18 @@ def switch_mode(mode: str) -> dict:
 
     # GPT/Qwen keep Whisper + translator loaded. Only change runtime mode.
     if active_engine in {"gpt", "qwen"}:
-        if backend_state != "ready":
-            raise RuntimeError(f"{ENGINE_LABELS[active_engine]} is not ready yet")
+        if not process_running():
+            raise RuntimeError(
+                f"{ENGINE_LABELS[active_engine]} process is not running"
+            )
+
+        if not port_is_open(6006):
+            raise RuntimeError(
+                f"{ENGINE_LABELS[active_engine]} control port 6006 is not ready"
+            )
+
         reply = send_mode_to_live_backend(mode)
+        
         if reply.get("type") == "mode_error" or reply.get("error"):
             raise RuntimeError(reply.get("error", "backend rejected mode switch"))
         active_mode = mode
