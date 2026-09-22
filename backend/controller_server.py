@@ -58,7 +58,7 @@ PORT = int(os.getenv("CONTROLLER_PORT", "7000"))
 BASE_DIR = Path(__file__).resolve().parent
 
 TRANSLATION_DIR = BASE_DIR / "translation"
-REALTIME_STT_DIR = BASE_DIR / "RealtimeSTT"
+REALTIME_STT_DIR = BASE_DIR / "translation" / "RealtimeSTT"
 
 GPT_SCRIPT = TRANSLATION_DIR / "gpt_translator.py"
 QWEN_SCRIPT = TRANSLATION_DIR / "qwen_translator.py"
