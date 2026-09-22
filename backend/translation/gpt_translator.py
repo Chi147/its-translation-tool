@@ -289,10 +289,79 @@ RUN_EVENTS_PATH = RUN_DIR / "events.jsonl"
 RUN_METADATA_PATH = RUN_DIR / "run_metadata.json"
 RUN_LOG_LOCK = threading.Lock()
 
+RECORDING_RUN_DIR = None
+RECORDING_EVENTS_PATH = None
+RECORDING_METADATA_PATH = None
+RECORDING_ACTIVE = False
 
 def now_str() -> str:
     return datetime.now().strftime("%Y-%m-%d %H:%M:%S.%f")[:-3]
 
+def start_recording_log():
+    global RECORDING_RUN_DIR
+    global RECORDING_EVENTS_PATH
+    global RECORDING_METADATA_PATH
+    global RECORDING_ACTIVE
+
+    started_at = datetime.now()
+    timestamp = started_at.strftime("%Y%m%d_%H%M%S")
+
+    run_name = f"{timestamp}_{SCRIPT_PATH.stem}_session"
+
+    run_dir = LOGS_ROOT / run_name
+    events_path = run_dir / "events.jsonl"
+    metadata_path = run_dir / "run_metadata.json"
+
+    run_dir.mkdir(parents=True, exist_ok=True)
+
+    metadata = {
+        "started_at": started_at.isoformat(timespec="seconds"),
+        "script": SCRIPT_PATH.name,
+        "run_name": run_name,
+        "asr_model": MODEL_NAME,
+        "translation_engine": TRANSLATION_ENGINE,
+        "translation_provider": TRANSLATION_PROVIDER,
+        "translation_model": TRANSLATION_MODEL,
+        "translation_mode": TRANSLATION_MODE,
+        "source_language": SOURCE_LANGUAGE,
+        "target_language": TARGET_LANGUAGE,
+    }
+
+    metadata_path.write_text(
+        json.dumps(
+            metadata,
+            ensure_ascii=False,
+            indent=2,
+        ),
+        encoding="utf-8",
+    )
+
+    with RUN_LOG_LOCK:
+        RECORDING_RUN_DIR = run_dir
+        RECORDING_EVENTS_PATH = events_path
+        RECORDING_METADATA_PATH = metadata_path
+        RECORDING_ACTIVE = True
+
+    log_event("RECORDING_START")
+
+    print(
+        f"[recording log folder] {run_dir}",
+        flush=True,
+    )
+
+
+def stop_recording_log():
+    global RECORDING_ACTIVE
+
+    if not RECORDING_ACTIVE:
+        return
+
+    log_event("RECORDING_STOP")
+
+    with RUN_LOG_LOCK:
+        RECORDING_ACTIVE = False
+
+    print("[recording log] stopped", flush=True)
 
 def init_session_logging():
     RUN_DIR.mkdir(parents=True, exist_ok=True)
@@ -348,9 +417,33 @@ def log_event(event_type: str, **fields):
     }
 
     with RUN_LOG_LOCK:
+        # Keep the existing full backend-process log.
         RUN_DIR.mkdir(parents=True, exist_ok=True)
+
         with RUN_EVENTS_PATH.open("a", encoding="utf-8") as f:
-            f.write(json.dumps(event, ensure_ascii=False, default=str) + "\n")
+            f.write(
+                json.dumps(
+                    event,
+                    ensure_ascii=False,
+                    default=str,
+                )
+                + "\n"
+            )
+
+        # Also write to the current Start → Stop recording session.
+        if RECORDING_ACTIVE and RECORDING_EVENTS_PATH is not None:
+            with RECORDING_EVENTS_PATH.open(
+                "a",
+                encoding="utf-8",
+            ) as f:
+                f.write(
+                    json.dumps(
+                        event,
+                        ensure_ascii=False,
+                        default=str,
+                    )
+                    + "\n"
+                )
 
 def audio_rms(audio: np.ndarray) -> float:
     if audio.size == 0:
@@ -2994,12 +3087,35 @@ async def translation_handler(websocket):
             except (json.JSONDecodeError, TypeError):
                 continue
 
-            if message.get("type") == "ping":
+            message_type = message.get("type")
+
+            if message_type == "ping":
                 await websocket.send(json.dumps({
                     "type": "pong",
                     "timestamp": message.get("timestamp"),
                     "server_time": time.time(),
                 }))
+                continue
+
+            if message_type == "session_start":
+                start_recording_log()
+
+                await websocket.send(json.dumps({
+                    "type": "session_started",
+                    "server_time": time.time(),
+                }))
+
+                continue
+
+            if message_type == "session_stop":
+                stop_recording_log()
+
+                await websocket.send(json.dumps({
+                    "type": "session_stopped",
+                    "server_time": time.time(),
+                }))
+
+                continue
 
     except websockets.exceptions.ConnectionClosed:
         pass
